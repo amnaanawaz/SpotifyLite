@@ -1,0 +1,17 @@
+.player {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  background: #181818;
+  color: #fff;
+}
+.player-center { flex: 1; max-width: 500px; text-align: center; }
+.player-center button { margin: 0 6px; font-size: 18px; cursor: pointer; }
+.player-progress { display: flex; align-items: center; gap: 8px; }
+.player-progress input { flex: 1; }
