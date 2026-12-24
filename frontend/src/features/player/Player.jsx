@@ -13,6 +13,22 @@ export default function Player() {
   const [duration, setDuration] = useState(0)
   const [volume, setVolume] = useState(0.7)
   const song = songs[index]
+  const [recent, setRecent] = useState([])
+
+const loadRecent = () =>
+  fetch('/api/player/recent')
+    .then((r) => r.json())
+    .then(setRecent)
+    .catch(console.error)
+
+useEffect(() => { loadRecent() }, [])
+
+const savePlayed = () =>
+  fetch('/api/player/recent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(song),
+  }).then(loadRecent).catch(console.error)
 
   useEffect(() => {
     const audio = audioRef.current
@@ -40,8 +56,14 @@ export default function Player() {
   }
 
   return (
+    <>
+  <section style={{ paddingBottom: 120 }}>
+    <h3>Recently Played</h3>
+    {recent.map((t) => <p key={t.id}>{t.title} - {t.artist}</p>)}
+  </section>
     <div className="player">
       <audio
+        onPlay={savePlayed}
         ref={audioRef}
         src={song.audioUrl}
         onTimeUpdate={(e) => setTime(e.target.currentTime)}
@@ -75,5 +97,6 @@ export default function Player() {
           onChange={(e) => setVolume(Number(e.target.value))} />
       </label>
     </div>
+    </>
   )
 }
