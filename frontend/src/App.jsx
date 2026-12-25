@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react'
-
+import Player from './features/player/Player'
 function App() {
   const [health, setHealth] = useState(null)
   const [error, setError] = useState(null)
@@ -39,7 +39,9 @@ function App() {
           Application: {health.app}
         </p>
       )}
+      <Player />
     </main>
+
   )
 }
 
