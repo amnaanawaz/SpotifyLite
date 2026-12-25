@@ -17,4 +17,17 @@ public class PlaybackService {
         recent.addFirst(track);                          // naya sab se upar
         if (recent.size() > 10) recent.removeLast();     // sirf 10
     }
+        private final LinkedList<Track> queue = new LinkedList<>();
+
+    public synchronized List<Track> getQueue() {
+        return List.copyOf(queue);
+    }
+
+    public synchronized void enqueue(Track track) {
+        queue.addLast(track);
+    }
+
+    public synchronized Track nextInQueue() {
+        return queue.pollFirst(); // pehla nikalo aur list se hatao
+    }
 }

@@ -21,4 +21,18 @@ public class PlayerController {
     public void add(@RequestBody Track track) {
         service.add(track);
     }
+        @GetMapping("/queue")
+    public List<Track> queue() {
+        return service.getQueue();
+    }
+
+    @PostMapping("/queue")
+    public void enqueue(@RequestBody Track track) {
+        service.enqueue(track);
+    }
+
+    @PostMapping("/queue/next")
+    public Track next() {
+        return service.nextInQueue();
+    }
 }
