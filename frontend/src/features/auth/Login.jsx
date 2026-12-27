@@ -2,6 +2,7 @@
 import { useState } from "react";
 import "./Auth.css";
 
+
 function Login({ onSwitch, onLoginSuccess }) {
   const [email, setEmail] = useState(
     localStorage.getItem("savedEmail") || ""
