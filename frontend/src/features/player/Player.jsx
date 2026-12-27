@@ -114,20 +114,25 @@ export default function Player() {
 
     return (
         <>
-            <section style={{ paddingBottom: 120 }}>
+            <section className="library">
                 <h3>Songs</h3>
-                {songs.map((s) => (
-                    <p key={s.id}>
-                        {s.title} <button onClick={() => addToQueue(s)}>+ Queue</button>
-                    </p>
-                ))}
+                <div className="cards">
+                    {songs.map((s) => (
+                        <div className="card" key={s.id}>
+                            <div className="cover">🎵</div>
+                            <strong>{s.title}</strong>
+                            <span>{s.artist}</span>
+                            <button onClick={() => addToQueue(s)}>+ Queue</button>
+                        </div>
+                    ))}
+                </div>
 
                 <h3>Queue</h3>
                 {queue.length === 0 && <p>Queue khali hai</p>}
-                {queue.map((t, i) => <p key={i}>{i + 1}. {t.title}</p>)}
+                {queue.map((t, i) => <p className="row" key={i}>{i + 1}. {t.title}</p>)}
 
                 <h3>Recently Played</h3>
-                {recent.map((t) => <p key={t.id}>{t.title} - {t.artist}</p>)}
+                {recent.map((t) => <p className="row" key={t.id}>{t.title} - {t.artist}</p>)}
             </section>
 
             <div className="player">
@@ -135,6 +140,8 @@ export default function Player() {
                     ref={audioRef}
                     src={song.audioUrl}
                     onPlay={savePlayed}
+                    onPause={saveState}
+                    onEnded={() => change(1)}
                     onTimeUpdate={(e) => setTime(e.target.currentTime)}
                     onLoadedMetadata={(e) => {
                         setDuration(e.target.duration)
@@ -143,18 +150,17 @@ export default function Player() {
                             startAt.current = 0
                         }
                     }}
-                    onPause={saveState} onEnded={() => change(1)}
                 />
 
-                <div>
+                <div className="now">
                     <strong>{song.title}</strong>
-                    <div>{song.artist}</div>
+                    <span>{song.artist}</span>
                 </div>
 
                 <div className="player-center">
                     <div>
                         <button onClick={() => change(-1)}>⏮</button>
-                        <button onClick={() => setIsPlaying(!isPlaying)}>
+                        <button className="play" onClick={() => setIsPlaying(!isPlaying)}>
                             {isPlaying ? '⏸' : '▶'}
                         </button>
                         <button onClick={() => change(1)}>⏭</button>
