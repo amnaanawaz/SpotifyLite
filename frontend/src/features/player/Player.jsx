@@ -99,6 +99,18 @@ export default function Player() {
         setIndex(newIndex)
         setQueued(fromQueue)
     }
+    const playNow = (track) => {
+        startAt.current = 0
+        if (track.audioUrl === song.audioUrl) {
+            audioRef.current.currentTime = 0
+        } else {
+            setTime(0)
+            setDuration(0)
+        }
+        setQueued(null)
+        setIndex(songs.findIndex((s) => s.id === track.id))
+        setIsPlaying(true)
+    }
 
     const addToQueue = (track) =>
         post('/queue', track).then(loadQueue).catch(console.error)
@@ -119,8 +131,7 @@ export default function Player() {
                 <div className="cards">
                     {songs.map((s) => (
                         <div className="card" key={s.id}>
-                            <div className="cover">🎵</div>
-                            <strong>{s.title}</strong>
+                            <div className="cover" style={{ cursor: 'pointer' }} onClick={() => playNow(s)}>🎵</div>                            <strong>{s.title}</strong>
                             <span>{s.artist}</span>
                             <button onClick={() => addToQueue(s)}>+ Queue</button>
                         </div>
