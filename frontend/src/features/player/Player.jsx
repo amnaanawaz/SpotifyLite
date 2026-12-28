@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react'
 import { songs } from './dummySongs'
 import './Player.css'
@@ -11,7 +12,9 @@ const getAudioUrl = (song) => {
 }
 
 const format = (seconds) =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+  `${Math.floor(seconds / 60)}:${String(
+    Math.floor(seconds % 60)
+  ).padStart(2, '0')}`
 
 export default function Player() {
   const audioRef = useRef(null)
@@ -26,21 +29,24 @@ export default function Player() {
 
   const song = currentSong
 
+  // Play selected song
   const playSong = (selectedSong) => {
-    const playableSong = {
+    setCurrentSong({
       ...selectedSong,
       audioUrl: getAudioUrl(selectedSong),
-    }
+    })
 
-    setCurrentSong(playableSong)
     setTime(0)
     setDuration(0)
     setIsPlaying(true)
   }
 
+  // Listen for songs selected from other components
   useEffect(() => {
     const handlePlaySong = (event) => {
-      playSong(event.detail)
+      if (event.detail) {
+        playSong(event.detail)
+      }
     }
 
     window.addEventListener('spotify-play-song', handlePlaySong)
@@ -50,6 +56,7 @@ export default function Player() {
     }
   }, [])
 
+  // Handle play and pause
   useEffect(() => {
     const audio = audioRef.current
 
@@ -65,12 +72,14 @@ export default function Player() {
     }
   }, [isPlaying, song.audioUrl])
 
+  // Update volume
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume
     }
   }, [volume])
 
+  // Play next song
   const nextSong = () => {
     if (queue.length > 0) {
       const next = queue[0]
@@ -89,6 +98,7 @@ export default function Player() {
     playSong(songs[nextIndex])
   }
 
+  // Play previous song
   const previousSong = () => {
     const currentIndex = songs.findIndex(
       (item) => item.id === song.id
@@ -100,17 +110,22 @@ export default function Player() {
     playSong(songs[previousIndex])
   }
 
+  // Add song to queue
   const addToQueue = (track) => {
     setQueue((previous) => [...previous, track])
   }
 
+  // Change playback position
   const seek = (event) => {
     const value = Number(event.target.value)
+
+    if (!audioRef.current) return
 
     audioRef.current.currentTime = value
     setTime(value)
   }
 
+  // Save recently played songs
   const savePlayed = () => {
     setRecent((previous) => {
       const filtered = previous.filter(
@@ -128,12 +143,16 @@ export default function Player() {
 
         {songs.map((track) => (
           <p key={track.id}>
-            {track.title}
+            {track.title} - {track.artist}
+
             {' '}
+
             <button onClick={() => playSong(track)}>
               ▶ Play
             </button>
+
             {' '}
+
             <button onClick={() => addToQueue(track)}>
               + Queue
             </button>
@@ -142,7 +161,9 @@ export default function Player() {
 
         <h3>Queue</h3>
 
-        {queue.length === 0 && <p>Queue khali hai</p>}
+        {queue.length === 0 && (
+          <p>Queue khali hai</p>
+        )}
 
         {queue.map((track, index) => (
           <p key={`${track.id}-${index}`}>
@@ -164,6 +185,7 @@ export default function Player() {
           ref={audioRef}
           src={song.audioUrl || getAudioUrl(song)}
           onPlay={savePlayed}
+          onPause={() => setIsPlaying(false)}
           onTimeUpdate={(event) => {
             setTime(event.target.currentTime)
           }}
@@ -180,13 +202,19 @@ export default function Player() {
 
         <div className="player-center">
           <div>
-            <button onClick={previousSong}>⏮</button>
+            <button onClick={previousSong}>
+              ⏮
+            </button>
 
-            <button onClick={() => setIsPlaying((previous) => !previous)}>
+            <button
+              onClick={() => setIsPlaying((previous) => !previous)}
+            >
               {isPlaying ? '⏸' : '▶'}
             </button>
 
-            <button onClick={nextSong}>⏭</button>
+            <button onClick={nextSong}>
+              ⏭
+            </button>
           </div>
 
           <div className="player-progress">
