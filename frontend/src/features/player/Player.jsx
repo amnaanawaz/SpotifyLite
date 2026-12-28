@@ -20,6 +20,13 @@ const format = (seconds) =>
 
 export default function Player() {
   const audioRef = useRef(null)
+  const pendingPositionRef = useRef(0)
+
+  const playbackRef = useRef({
+    songId: songs[0]?.id ?? 0,
+    position: 0,
+    volume: 0.7,
+  })
 
   const [currentSong, setCurrentSong] = useState(songs[0])
   const [isPlaying, setIsPlaying] = useState(false)
@@ -28,11 +35,11 @@ export default function Player() {
   const [volume, setVolume] = useState(0.7)
   const [queue, setQueue] = useState([])
   const [recent, setRecent] = useState([])
+  const [stateReady, setStateReady] = useState(false)
 
   const song = currentSong
 
   // Load queue from backend
-
   const fetchQueue = async () => {
     try {
       const response = await fetch(`${API}/queue`)
@@ -48,7 +55,6 @@ export default function Player() {
   }
 
   // Load recently played songs
-
   const fetchRecent = async () => {
     try {
       const response = await fetch(`${API}/recent`)
@@ -63,16 +69,101 @@ export default function Player() {
     }
   }
 
-  // Load data when component mounts
+  // Save current playback state
+  const savePlaybackState = async () => {
+    try {
+      const response = await fetch(`${API}/state`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(playbackRef.current),
+      })
 
+      if (!response.ok) {
+        throw new Error('Playback state save failed')
+      }
+    } catch (error) {
+      console.error('Playback state error:', error)
+    }
+  }
+
+  // Load queue, recent songs and saved playback state
   useEffect(() => {
-    fetchQueue()
-    fetchRecent()
+    const initializePlayer = async () => {
+      await Promise.all([
+        fetchQueue(),
+        fetchRecent(),
+      ])
+
+      try {
+        const response = await fetch(`${API}/state`)
+
+        if (!response.ok) {
+          throw new Error('Playback state load failed')
+        }
+
+        const savedState = await response.json()
+
+        const savedSong = songs.find(
+          (item) => Number(item.id) === Number(savedState.songId)
+        )
+
+        if (savedSong) {
+          setCurrentSong({
+            ...savedSong,
+            audioUrl: getAudioUrl(savedSong),
+          })
+        }
+
+        const savedVolume = Number(savedState.volume)
+
+        if (Number.isFinite(savedVolume)) {
+          setVolume(Math.min(1, Math.max(0, savedVolume)))
+        }
+
+        const savedPosition = Number(savedState.position)
+
+        if (Number.isFinite(savedPosition) && savedPosition >= 0) {
+          pendingPositionRef.current = savedPosition
+          setTime(savedPosition)
+        }
+      } catch (error) {
+        console.error('Playback state load error:', error)
+      } finally {
+        setStateReady(true)
+      }
+    }
+
+    initializePlayer()
   }, [])
 
-  // Play selected song
+  // Keep latest playback information available for saving
+  useEffect(() => {
+    playbackRef.current = {
+      songId: song.id,
+      position: time,
+      volume,
+    }
+  }, [song.id, time, volume])
 
+  // Save playback state periodically
+  useEffect(() => {
+    if (!stateReady) return
+
+    const interval = setInterval(() => {
+      savePlaybackState()
+    }, 5000)
+
+    return () => clearInterval(interval)
+  }, [stateReady])
+
+  // Play selected song
   const playSong = (selectedSong) => {
+    if (!selectedSong) return
+
+    pendingPositionRef.current = 0
+
     setCurrentSong({
       ...selectedSong,
       audioUrl: getAudioUrl(selectedSong),
@@ -84,7 +175,6 @@ export default function Player() {
   }
 
   // Listen for songs selected from other components
-
   useEffect(() => {
     const handlePlaySong = (event) => {
       if (event.detail) {
@@ -100,7 +190,6 @@ export default function Player() {
   }, [])
 
   // Handle play and pause
-
   useEffect(() => {
     const audio = audioRef.current
 
@@ -117,7 +206,6 @@ export default function Player() {
   }, [isPlaying, song.audioUrl])
 
   // Update volume
-
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume
@@ -125,7 +213,6 @@ export default function Player() {
   }, [volume])
 
   // Add song to backend queue
-
   const addToQueue = async (track) => {
     try {
       const response = await fetch(`${API}/queue`, {
@@ -150,8 +237,7 @@ export default function Player() {
     }
   }
 
-  // Clear queue
-
+  // Clear backend queue
   const clearQueue = async () => {
     try {
       const response = await fetch(`${API}/queue`, {
@@ -170,33 +256,29 @@ export default function Player() {
   }
 
   // Play next song
-
   const nextSong = async () => {
     try {
       const response = await fetch(`${API}/queue/next`, {
         method: 'POST',
       })
 
-      if (!response.ok && response.status !== 204) {
-        throw new Error('Could not get next song')
-      }
-
-      if (response.status !== 204) {
+      if (response.status === 204) {
+        await fetchQueue()
+      } else if (response.ok) {
         const nextTrack = await response.json()
 
         await fetchQueue()
         playSong(nextTrack)
         return
+      } else {
+        throw new Error('Could not get next song')
       }
-
-      await fetchQueue()
     } catch (error) {
       console.error('Next song error:', error)
       return
     }
 
     // If queue is empty, play next library song
-
     const currentIndex = songs.findIndex(
       (item) => Number(item.id) === Number(song.id)
     )
@@ -207,7 +289,6 @@ export default function Player() {
   }
 
   // Play previous song
-
   const previousSong = () => {
     const currentIndex = songs.findIndex(
       (item) => Number(item.id) === Number(song.id)
@@ -220,7 +301,6 @@ export default function Player() {
   }
 
   // Save recently played song in backend
-
   const savePlayed = async () => {
     try {
       const response = await fetch(`${API}/recent`, {
@@ -245,7 +325,6 @@ export default function Player() {
   }
 
   // Change playback position
-
   const seek = (event) => {
     const value = Number(event.target.value)
 
@@ -253,6 +332,24 @@ export default function Player() {
 
     audioRef.current.currentTime = value
     setTime(value)
+  }
+
+  // Restore saved position after audio metadata loads
+  const restorePosition = (event) => {
+    const audio = event.target
+    const position = pendingPositionRef.current
+
+    setDuration(audio.duration || 0)
+
+    if (
+      Number.isFinite(position) &&
+      position > 0 &&
+      position < audio.duration
+    ) {
+      audio.currentTime = position
+    }
+
+    pendingPositionRef.current = 0
   }
 
   return (
@@ -312,13 +409,14 @@ export default function Player() {
           ref={audioRef}
           src={song.audioUrl || getAudioUrl(song)}
           onPlay={savePlayed}
-          onPause={() => setIsPlaying(false)}
+          onPause={() => {
+            setIsPlaying(false)
+            if (stateReady) savePlaybackState()
+          }}
           onTimeUpdate={(event) => {
             setTime(event.target.currentTime)
           }}
-          onLoadedMetadata={(event) => {
-            setDuration(event.target.duration)
-          }}
+          onLoadedMetadata={restorePosition}
           onEnded={nextSong}
         />
 

@@ -2,7 +2,6 @@
 package com.spotify.lite.api.player;
 
 import java.util.List;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,8 +15,6 @@ public class PlayerController {
         this.service = service;
     }
 
-    // Recently played
-
     @GetMapping("/recent")
     public List<Track> recent() {
         return service.getRecent();
@@ -29,8 +26,6 @@ public class PlayerController {
         return ResponseEntity.ok().build();
     }
 
-    // Queue
-
     @GetMapping("/queue")
     public List<Track> queue() {
         return service.getQueue();
@@ -40,6 +35,12 @@ public class PlayerController {
     public ResponseEntity<Void> enqueue(@RequestBody Track track) {
         service.enqueue(track);
         return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/queue")
+    public ResponseEntity<Void> clearQueue() {
+        service.clearQueue();
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/queue/next")
@@ -53,20 +54,10 @@ public class PlayerController {
         return ResponseEntity.ok(track);
     }
 
-    @DeleteMapping("/queue")
-    public ResponseEntity<Void> clearQueue() {
-        service.clearQueue();
-        return ResponseEntity.noContent().build();
-    }
-
-    // History
-
     @GetMapping("/history")
     public List<HistoryEntry> history() {
         return service.getHistory();
     }
-
-    // Playback state
 
     @GetMapping("/state")
     public PlaybackState state() {
@@ -74,8 +65,7 @@ public class PlayerController {
     }
 
     @PutMapping("/state")
-    public ResponseEntity<Void> saveState(
-            @RequestBody PlaybackState state) {
+    public ResponseEntity<Void> saveState(@RequestBody PlaybackState state) {
         service.saveState(state);
         return ResponseEntity.ok().build();
     }
