@@ -2,176 +2,223 @@ import { useEffect, useRef, useState } from 'react'
 import { songs } from './dummySongs'
 import './Player.css'
 
-const format = (s) =>
-    `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+const getAudioUrl = (song) => {
+  if (song.audioUrl) return song.audioUrl
 
-const API = '/api/player'
-const post = (path, body) =>
-    fetch(API + path, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: body && JSON.stringify(body),
-    })
-const get = (path) => fetch(API + path).then((r) => r.json())
+  const number = ((Number(song.id) - 1) % 8) + 1
+
+  return `https://www.soundhelix.com/examples/mp3/SoundHelix-Song-${number}.mp3`
+}
+
+const format = (seconds) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
 export default function Player() {
-    const audioRef = useRef(null)
-    const [index, setIndex] = useState(0)
-    const [queued, setQueued] = useState(null) // queue se chalne wala gaana
-    const [queue, setQueue] = useState([])
-    const [recent, setRecent] = useState([])
-    const [isPlaying, setIsPlaying] = useState(false)
-    const [time, setTime] = useState(0)
-    const [duration, setDuration] = useState(0)
-    const [volume, setVolume] = useState(0.7)
-    const song = queued ?? songs[index]
-    const startAt = useRef(0)
+  const audioRef = useRef(null)
 
-    const saveState = () =>
-        fetch(API + '/state', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                songId: song.id,
-                position: audioRef.current.currentTime,
-                volume,
-            }),
-        }).catch(console.error)
+  const [currentSong, setCurrentSong] = useState(songs[0])
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [time, setTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [volume, setVolume] = useState(0.7)
+  const [queue, setQueue] = useState([])
+  const [recent, setRecent] = useState([])
 
-    useEffect(() => {
-        get('/state').then((s) => {
-            const i = Math.max(0, songs.findIndex((x) => x.id === s.songId))
-            setVolume(s.volume)
-            setTime(s.position)
-            if (i === 0 && audioRef.current.readyState >= 1) {
-                audioRef.current.currentTime = s.position
-            } else {
-                startAt.current = s.position
-            }
-            setIndex(i)
-        }).catch(console.error)
-    }, [])
+  const song = currentSong
 
-    // chalte waqt har 5 second baad save
-    useEffect(() => {
-        if (!isPlaying) return
-        const timer = setInterval(saveState, 5000)
-        return () => clearInterval(timer)
-    }, [isPlaying, song.id, volume])
-
-    const loadRecent = () => get('/recent').then(setRecent).catch(console.error)
-    const loadQueue = () => get('/queue').then(setQueue).catch(console.error)
-
-    useEffect(() => {
-        loadRecent()
-        loadQueue()
-    }, [])
-
-    useEffect(() => {
-        const audio = audioRef.current
-        if (!isPlaying) return audio.pause()
-        audio.play().catch((e) => {
-            if (e.name !== 'AbortError') setIsPlaying(false)
-        })
-    }, [isPlaying, song.audioUrl])
-
-    useEffect(() => {
-        audioRef.current.volume = volume
-    }, [volume])
-
-    const change = async (step) => {
-        let fromQueue = null
-        if (step === 1 && queue.length > 0) {
-            fromQueue = await post('/queue/next').then((r) => r.json())
-            loadQueue()
-        }
-        const newIndex = fromQueue ? index : (index + step + songs.length) % songs.length
-        const next = fromQueue ?? songs[newIndex]
-
-        // wohi gaana dobara ho to shuru se chalao
-        if (next.audioUrl === song.audioUrl) {
-            audioRef.current.currentTime = 0
-            if (isPlaying) audioRef.current.play()
-        } else {
-            setTime(0)
-            setDuration(0)
-        }
-        setIndex(newIndex)
-        setQueued(fromQueue)
+  const playSong = (selectedSong) => {
+    const playableSong = {
+      ...selectedSong,
+      audioUrl: getAudioUrl(selectedSong),
     }
 
-    const addToQueue = (track) =>
-        post('/queue', track).then(loadQueue).catch(console.error)
+    setCurrentSong(playableSong)
+    setTime(0)
+    setDuration(0)
+    setIsPlaying(true)
+  }
 
-    const savePlayed = () =>
-        post('/recent', song).then(loadRecent).catch(console.error)
-
-    const seek = (e) => {
-        const value = Number(e.target.value)
-        audioRef.current.currentTime = value
-        setTime(value)
+  useEffect(() => {
+    const handlePlaySong = (event) => {
+      playSong(event.detail)
     }
 
-    return (
-        <>
-            <section style={{ paddingBottom: 120 }}>
-                <h3>Songs</h3>
-                {songs.map((s) => (
-                    <p key={s.id}>
-                        {s.title} <button onClick={() => addToQueue(s)}>+ Queue</button>
-                    </p>
-                ))}
+    window.addEventListener('spotify-play-song', handlePlaySong)
 
-                <h3>Queue</h3>
-                {queue.length === 0 && <p>Queue khali hai</p>}
-                {queue.map((t, i) => <p key={i}>{i + 1}. {t.title}</p>)}
+    return () => {
+      window.removeEventListener('spotify-play-song', handlePlaySong)
+    }
+  }, [])
 
-                <h3>Recently Played</h3>
-                {recent.map((t) => <p key={t.id}>{t.title} - {t.artist}</p>)}
-            </section>
+  useEffect(() => {
+    const audio = audioRef.current
 
-            <div className="player">
-                <audio
-                    ref={audioRef}
-                    src={song.audioUrl}
-                    onPlay={savePlayed}
-                    onTimeUpdate={(e) => setTime(e.target.currentTime)}
-                    onLoadedMetadata={(e) => {
-                        setDuration(e.target.duration)
-                        if (startAt.current) {
-                            e.target.currentTime = startAt.current
-                            startAt.current = 0
-                        }
-                    }}
-                    onPause={saveState} onEnded={() => change(1)}
-                />
+    if (!audio) return
 
-                <div>
-                    <strong>{song.title}</strong>
-                    <div>{song.artist}</div>
-                </div>
+    if (isPlaying) {
+      audio.play().catch((error) => {
+        console.error('Audio playback failed:', error)
+        setIsPlaying(false)
+      })
+    } else {
+      audio.pause()
+    }
+  }, [isPlaying, song.audioUrl])
 
-                <div className="player-center">
-                    <div>
-                        <button onClick={() => change(-1)}>⏮</button>
-                        <button onClick={() => setIsPlaying(!isPlaying)}>
-                            {isPlaying ? '⏸' : '▶'}
-                        </button>
-                        <button onClick={() => change(1)}>⏭</button>
-                    </div>
-                    <div className="player-progress">
-                        <span>{format(time)}</span>
-                        <input type="range" min="0" max={duration || 0} value={time} onChange={seek} />
-                        <span>{format(duration)}</span>
-                    </div>
-                </div>
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = volume
+    }
+  }, [volume])
 
-                <label>
-                    🔊
-                    <input type="range" min="0" max="1" step="0.05" value={volume}
-                        onChange={(e) => setVolume(Number(e.target.value))} />
-                </label>
-            </div>
-        </>
+  const nextSong = () => {
+    if (queue.length > 0) {
+      const next = queue[0]
+
+      setQueue((previous) => previous.slice(1))
+      playSong(next)
+      return
+    }
+
+    const currentIndex = songs.findIndex(
+      (item) => item.id === song.id
     )
+
+    const nextIndex = (currentIndex + 1) % songs.length
+
+    playSong(songs[nextIndex])
+  }
+
+  const previousSong = () => {
+    const currentIndex = songs.findIndex(
+      (item) => item.id === song.id
+    )
+
+    const previousIndex =
+      (currentIndex - 1 + songs.length) % songs.length
+
+    playSong(songs[previousIndex])
+  }
+
+  const addToQueue = (track) => {
+    setQueue((previous) => [...previous, track])
+  }
+
+  const seek = (event) => {
+    const value = Number(event.target.value)
+
+    audioRef.current.currentTime = value
+    setTime(value)
+  }
+
+  const savePlayed = () => {
+    setRecent((previous) => {
+      const filtered = previous.filter(
+        (item) => item.id !== song.id
+      )
+
+      return [song, ...filtered].slice(0, 10)
+    })
+  }
+
+  return (
+    <>
+      <section style={{ paddingBottom: 120 }}>
+        <h3>Songs</h3>
+
+        {songs.map((track) => (
+          <p key={track.id}>
+            {track.title}
+            {' '}
+            <button onClick={() => playSong(track)}>
+              ▶ Play
+            </button>
+            {' '}
+            <button onClick={() => addToQueue(track)}>
+              + Queue
+            </button>
+          </p>
+        ))}
+
+        <h3>Queue</h3>
+
+        {queue.length === 0 && <p>Queue khali hai</p>}
+
+        {queue.map((track, index) => (
+          <p key={`${track.id}-${index}`}>
+            {index + 1}. {track.title}
+          </p>
+        ))}
+
+        <h3>Recently Played</h3>
+
+        {recent.map((track, index) => (
+          <p key={`${track.id}-${index}`}>
+            {track.title} - {track.artist}
+          </p>
+        ))}
+      </section>
+
+      <div className="player">
+        <audio
+          ref={audioRef}
+          src={song.audioUrl || getAudioUrl(song)}
+          onPlay={savePlayed}
+          onTimeUpdate={(event) => {
+            setTime(event.target.currentTime)
+          }}
+          onLoadedMetadata={(event) => {
+            setDuration(event.target.duration)
+          }}
+          onEnded={nextSong}
+        />
+
+        <div>
+          <strong>{song.title}</strong>
+          <div>{song.artist}</div>
+        </div>
+
+        <div className="player-center">
+          <div>
+            <button onClick={previousSong}>⏮</button>
+
+            <button onClick={() => setIsPlaying((previous) => !previous)}>
+              {isPlaying ? '⏸' : '▶'}
+            </button>
+
+            <button onClick={nextSong}>⏭</button>
+          </div>
+
+          <div className="player-progress">
+            <span>{format(time)}</span>
+
+            <input
+              type="range"
+              min="0"
+              max={duration || 0}
+              value={Math.min(time, duration || 0)}
+              onChange={seek}
+            />
+
+            <span>{format(duration)}</span>
+          </div>
+        </div>
+
+        <label>
+          🔊
+
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            value={volume}
+            onChange={(event) => {
+              setVolume(Number(event.target.value))
+            }}
+          />
+        </label>
+      </div>
+    </>
+  )
 }
