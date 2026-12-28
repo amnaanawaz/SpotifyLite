@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { songs } from './dummySongs'
 import './Player.css'
 
+const API = '/api/player'
+
 const getAudioUrl = (song) => {
   if (song.audioUrl) return song.audioUrl
 
@@ -29,7 +31,47 @@ export default function Player() {
 
   const song = currentSong
 
+  // Load queue from backend
+
+  const fetchQueue = async () => {
+    try {
+      const response = await fetch(`${API}/queue`)
+
+      if (!response.ok) {
+        throw new Error('Queue load failed')
+      }
+
+      setQueue(await response.json())
+    } catch (error) {
+      console.error('Queue error:', error)
+    }
+  }
+
+  // Load recently played songs
+
+  const fetchRecent = async () => {
+    try {
+      const response = await fetch(`${API}/recent`)
+
+      if (!response.ok) {
+        throw new Error('Recent songs load failed')
+      }
+
+      setRecent(await response.json())
+    } catch (error) {
+      console.error('Recent songs error:', error)
+    }
+  }
+
+  // Load data when component mounts
+
+  useEffect(() => {
+    fetchQueue()
+    fetchRecent()
+  }, [])
+
   // Play selected song
+
   const playSong = (selectedSong) => {
     setCurrentSong({
       ...selectedSong,
@@ -42,6 +84,7 @@ export default function Player() {
   }
 
   // Listen for songs selected from other components
+
   useEffect(() => {
     const handlePlaySong = (event) => {
       if (event.detail) {
@@ -57,6 +100,7 @@ export default function Player() {
   }, [])
 
   // Handle play and pause
+
   useEffect(() => {
     const audio = audioRef.current
 
@@ -73,24 +117,88 @@ export default function Player() {
   }, [isPlaying, song.audioUrl])
 
   // Update volume
+
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume
     }
   }, [volume])
 
-  // Play next song
-  const nextSong = () => {
-    if (queue.length > 0) {
-      const next = queue[0]
+  // Add song to backend queue
 
-      setQueue((previous) => previous.slice(1))
-      playSong(next)
+  const addToQueue = async (track) => {
+    try {
+      const response = await fetch(`${API}/queue`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...track,
+          audioUrl: getAudioUrl(track),
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Could not add song to queue')
+      }
+
+      await fetchQueue()
+    } catch (error) {
+      console.error('Add to queue error:', error)
+      alert('Song queue mein add nahi ho saka.')
+    }
+  }
+
+  // Clear queue
+
+  const clearQueue = async () => {
+    try {
+      const response = await fetch(`${API}/queue`, {
+        method: 'DELETE',
+      })
+
+      if (!response.ok) {
+        throw new Error('Could not clear queue')
+      }
+
+      setQueue([])
+    } catch (error) {
+      console.error('Clear queue error:', error)
+      alert('Queue clear nahi ho saki.')
+    }
+  }
+
+  // Play next song
+
+  const nextSong = async () => {
+    try {
+      const response = await fetch(`${API}/queue/next`, {
+        method: 'POST',
+      })
+
+      if (!response.ok && response.status !== 204) {
+        throw new Error('Could not get next song')
+      }
+
+      if (response.status !== 204) {
+        const nextTrack = await response.json()
+
+        await fetchQueue()
+        playSong(nextTrack)
+        return
+      }
+
+      await fetchQueue()
+    } catch (error) {
+      console.error('Next song error:', error)
       return
     }
 
+    // If queue is empty, play next library song
+
     const currentIndex = songs.findIndex(
-      (item) => item.id === song.id
+      (item) => Number(item.id) === Number(song.id)
     )
 
     const nextIndex = (currentIndex + 1) % songs.length
@@ -99,9 +207,10 @@ export default function Player() {
   }
 
   // Play previous song
+
   const previousSong = () => {
     const currentIndex = songs.findIndex(
-      (item) => item.id === song.id
+      (item) => Number(item.id) === Number(song.id)
     )
 
     const previousIndex =
@@ -110,12 +219,33 @@ export default function Player() {
     playSong(songs[previousIndex])
   }
 
-  // Add song to queue
-  const addToQueue = (track) => {
-    setQueue((previous) => [...previous, track])
+  // Save recently played song in backend
+
+  const savePlayed = async () => {
+    try {
+      const response = await fetch(`${API}/recent`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...song,
+          audioUrl: getAudioUrl(song),
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Could not save recently played song')
+      }
+
+      await fetchRecent()
+    } catch (error) {
+      console.error('Recently played error:', error)
+    }
   }
 
   // Change playback position
+
   const seek = (event) => {
     const value = Number(event.target.value)
 
@@ -125,33 +255,18 @@ export default function Player() {
     setTime(value)
   }
 
-  // Save recently played songs
-  const savePlayed = () => {
-    setRecent((previous) => {
-      const filtered = previous.filter(
-        (item) => item.id !== song.id
-      )
-
-      return [song, ...filtered].slice(0, 10)
-    })
-  }
-
   return (
     <>
-      <section style={{ paddingBottom: 120 }}>
+      <section style={{ paddingBottom: 130, color: '#fff' }}>
         <h3>Songs</h3>
 
         {songs.map((track) => (
           <p key={track.id}>
-            {track.title} - {track.artist}
-
-            {' '}
+            {track.title} - {track.artist}{' '}
 
             <button onClick={() => playSong(track)}>
               ▶ Play
-            </button>
-
-            {' '}
+            </button>{' '}
 
             <button onClick={() => addToQueue(track)}>
               + Queue
@@ -159,19 +274,31 @@ export default function Player() {
           </p>
         ))}
 
-        <h3>Queue</h3>
+        <div className="queue-heading">
+          <h3>Queue</h3>
+
+          {queue.length > 0 && (
+            <button onClick={clearQueue}>
+              Clear Queue
+            </button>
+          )}
+        </div>
 
         {queue.length === 0 && (
-          <p>Queue khali hai</p>
+          <p>Your Queue is empty.</p>
         )}
 
         {queue.map((track, index) => (
           <p key={`${track.id}-${index}`}>
-            {index + 1}. {track.title}
+            {index + 1}. {track.title} - {track.artist}
           </p>
         ))}
 
         <h3>Recently Played</h3>
+
+        {recent.length === 0 && (
+          <p>No recently played songs yet.</p>
+        )}
 
         {recent.map((track, index) => (
           <p key={`${track.id}-${index}`}>
@@ -195,9 +322,9 @@ export default function Player() {
           onEnded={nextSong}
         />
 
-        <div>
+        <div className="now">
           <strong>{song.title}</strong>
-          <div>{song.artist}</div>
+          <span>{song.artist}</span>
         </div>
 
         <div className="player-center">
@@ -207,6 +334,7 @@ export default function Player() {
             </button>
 
             <button
+              className="play"
               onClick={() => setIsPlaying((previous) => !previous)}
             >
               {isPlaying ? '⏸' : '▶'}
