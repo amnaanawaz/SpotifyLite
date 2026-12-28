@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
@@ -11,6 +12,10 @@ import Player from './features/player/Player'
 import Library from './features/playlist/pages/Library'
 import PlaylistDetails from './features/playlist/pages/PlayListDetails'
 import LikedSongs from './features/playlist/pages/LikedSongs'
+
+import Login from './features/auth/Login'
+import Signup from './features/auth/Signup'
+
 import './features/playlist/styles/playlist.css'
 
 const initialSongs = [
@@ -60,7 +65,7 @@ function readStorage(key, fallback) {
   }
 }
 
-function AppLayout() {
+function AppLayout({ onLogout, user }) {
   const [playlists, setPlaylists] = useState(() =>
     readStorage('spotifyLitePlaylists', initialPlaylists),
   )
@@ -162,8 +167,9 @@ function AppLayout() {
           </div>
 
           <div className="profile-area">
-            <span>Welcome</span>
+            <span>Welcome {user?.name || user?.username || ''}</span>
             <div className="profile-avatar">U</div>
+            <button onClick={onLogout}>Logout</button>
           </div>
         </header>
 
@@ -218,9 +224,38 @@ function AppLayout() {
 }
 
 export default function App() {
+  const [authPage, setAuthPage] = useState('login')
+  const [user, setUser] = useState(null)
+
+  function handleLoginSuccess(data) {
+    setUser(data)
+  }
+
+  function handleLogout() {
+    setUser(null)
+    setAuthPage('login')
+  }
+
+  if (!user) {
+    return (
+      <main>
+        {authPage === 'login' ? (
+          <Login
+            onSwitch={() => setAuthPage('signup')}
+            onLoginSuccess={handleLoginSuccess}
+          />
+        ) : (
+          <Signup
+            onSwitch={() => setAuthPage('login')}
+          />
+        )}
+      </main>
+    )
+  }
+
   return (
     <BrowserRouter>
-      <AppLayout />
+      <AppLayout user={user} onLogout={handleLogout} />
     </BrowserRouter>
   )
 }
