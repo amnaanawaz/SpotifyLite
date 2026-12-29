@@ -6,6 +6,8 @@ import './Player.css'
 const API = '/api/player'
 
 const getAudioUrl = (song) => {
+  if (!song) return ''
+
   if (song.audioUrl) return song.audioUrl
 
   const number = ((Number(song.id) - 1) % 8) + 1
@@ -13,22 +15,24 @@ const getAudioUrl = (song) => {
   return `https://www.soundhelix.com/examples/mp3/SoundHelix-Song-${number}.mp3`
 }
 
-const format = (seconds) =>
-  `${Math.floor(seconds / 60)}:${String(
-    Math.floor(seconds % 60)
+const format = (seconds) => {
+  const safeSeconds = Number.isFinite(seconds) ? seconds : 0
+
+  return `${Math.floor(safeSeconds / 60)}:${String(
+    Math.floor(safeSeconds % 60)
   ).padStart(2, '0')}`
+}
 
 export default function Player() {
   const audioRef = useRef(null)
   const pendingPositionRef = useRef(0)
 
-  const playbackRef = useRef({
-    songId: songs[0]?.id ?? 0,
-    position: 0,
-    volume: 0.7,
-  })
+  const [currentSong, setCurrentSong] = useState(() =>
+    songs?.[0]
+      ? { ...songs[0], audioUrl: getAudioUrl(songs[0]) }
+      : null
+  )
 
-  const [currentSong, setCurrentSong] = useState(songs[0])
   const [isPlaying, setIsPlaying] = useState(false)
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -38,6 +42,12 @@ export default function Player() {
   const [stateReady, setStateReady] = useState(false)
 
   const song = currentSong
+
+  const playbackRef = useRef({
+    songId: song?.id ?? 0,
+    position: 0,
+    volume: 0.7,
+  })
 
   // Load queue from backend
   const fetchQueue = async () => {
@@ -141,11 +151,11 @@ export default function Player() {
   // Keep latest playback information available for saving
   useEffect(() => {
     playbackRef.current = {
-      songId: song.id,
+      songId: song?.id ?? 0,
       position: time,
       volume,
     }
-  }, [song.id, time, volume])
+  }, [song?.id, time, volume])
 
   // Save playback state periodically
   useEffect(() => {
@@ -193,7 +203,7 @@ export default function Player() {
   useEffect(() => {
     const audio = audioRef.current
 
-    if (!audio) return
+    if (!audio || !song?.audioUrl) return
 
     if (isPlaying) {
       audio.play().catch((error) => {
@@ -203,7 +213,7 @@ export default function Player() {
     } else {
       audio.pause()
     }
-  }, [isPlaying, song.audioUrl])
+  }, [isPlaying, song?.audioUrl])
 
   // Update volume
   useEffect(() => {
@@ -257,6 +267,8 @@ export default function Player() {
 
   // Play next song
   const nextSong = async () => {
+    if (!songs.length || !song) return
+
     try {
       const response = await fetch(`${API}/queue/next`, {
         method: 'POST',
@@ -275,10 +287,9 @@ export default function Player() {
       }
     } catch (error) {
       console.error('Next song error:', error)
-      return
     }
 
-    // If queue is empty, play next library song
+    // If queue is empty or unavailable, play next library song
     const currentIndex = songs.findIndex(
       (item) => Number(item.id) === Number(song.id)
     )
@@ -290,6 +301,8 @@ export default function Player() {
 
   // Play previous song
   const previousSong = () => {
+    if (!songs.length || !song) return
+
     const currentIndex = songs.findIndex(
       (item) => Number(item.id) === Number(song.id)
     )
@@ -302,6 +315,8 @@ export default function Player() {
 
   // Save recently played song in backend
   const savePlayed = async () => {
+    if (!song) return
+
     try {
       const response = await fetch(`${API}/recent`, {
         method: 'POST',
@@ -354,125 +369,106 @@ export default function Player() {
 
   return (
     <>
-      <section style={{ paddingBottom: 130, color: '#fff' }}>
+      <section style={{ paddingBottom: 120 }}>
         <h3>Songs</h3>
 
-        {songs.map((track) => (
-          <p key={track.id}>
-            {track.title} - {track.artist}{' '}
-
-            <button onClick={() => playSong(track)}>
-              ▶ Play
-            </button>{' '}
-
-            <button onClick={() => addToQueue(track)}>
+        {songs.map((s) => (
+          <p key={s.id}>
+            {s.title}{' '}
+            <button onClick={() => addToQueue(s)}>
               + Queue
             </button>
           </p>
         ))}
 
-        <div className="queue-heading">
-          <h3>Queue</h3>
+        <h3>Queue</h3>
 
-          {queue.length > 0 && (
-            <button onClick={clearQueue}>
-              Clear Queue
-            </button>
-          )}
-        </div>
+        {queue.length === 0 && <p>Queue khali hai</p>}
 
-        {queue.length === 0 && (
-          <p>Your Queue is empty.</p>
-        )}
-
-        {queue.map((track, index) => (
-          <p key={`${track.id}-${index}`}>
-            {index + 1}. {track.title} - {track.artist}
+        {queue.map((t, i) => (
+          <p key={t.id ?? i}>
+            {i + 1}. {t.title}
           </p>
         ))}
 
+        <button onClick={clearQueue}>
+          Clear Queue
+        </button>
+
         <h3>Recently Played</h3>
 
-        {recent.length === 0 && (
-          <p>No recently played songs yet.</p>
-        )}
-
-        {recent.map((track, index) => (
-          <p key={`${track.id}-${index}`}>
-            {track.title} - {track.artist}
+        {recent.map((t, i) => (
+          <p key={t.id ?? i}>
+            {t.title} - {t.artist}
           </p>
         ))}
       </section>
 
-      <div className="player">
-        <audio
-          ref={audioRef}
-          src={song.audioUrl || getAudioUrl(song)}
-          onPlay={savePlayed}
-          onPause={() => {
-            setIsPlaying(false)
-            if (stateReady) savePlaybackState()
-          }}
-          onTimeUpdate={(event) => {
-            setTime(event.target.currentTime)
-          }}
-          onLoadedMetadata={restorePosition}
-          onEnded={nextSong}
-        />
+      {song && (
+        <div className="player">
+          <audio
+            ref={audioRef}
+            src={song.audioUrl}
+            onPlay={savePlayed}
+            onTimeUpdate={(event) =>
+              setTime(event.target.currentTime)
+            }
+            onLoadedMetadata={restorePosition}
+            onPause={savePlaybackState}
+            onEnded={nextSong}
+          />
 
-        <div className="now">
-          <strong>{song.title}</strong>
-          <span>{song.artist}</span>
-        </div>
-
-        <div className="player-center">
           <div>
-            <button onClick={previousSong}>
-              ⏮
-            </button>
-
-            <button
-              className="play"
-              onClick={() => setIsPlaying((previous) => !previous)}
-            >
-              {isPlaying ? '⏸' : '▶'}
-            </button>
-
-            <button onClick={nextSong}>
-              ⏭
-            </button>
+            <strong>{song.title}</strong>
+            <div>{song.artist}</div>
           </div>
 
-          <div className="player-progress">
-            <span>{format(time)}</span>
+          <div className="player-center">
+            <div>
+              <button onClick={previousSong}>
+                ⏮
+              </button>
+
+              <button onClick={() => setIsPlaying((previous) => !previous)}>
+                {isPlaying ? '⏸' : '▶'}
+              </button>
+
+              <button onClick={nextSong}>
+                ⏭
+              </button>
+            </div>
+
+            <div className="player-progress">
+              <span>{format(time)}</span>
+
+              <input
+                type="range"
+                min="0"
+                max={duration || 0}
+                value={time}
+                onChange={seek}
+              />
+
+              <span>{format(duration)}</span>
+            </div>
+          </div>
+
+          <label>
+            🔊
 
             <input
               type="range"
               min="0"
-              max={duration || 0}
-              value={Math.min(time, duration || 0)}
-              onChange={seek}
+              max="1"
+              step="0.05"
+              value={volume}
+              onChange={(event) => {
+                setVolume(Number(event.target.value))
+              }}
             />
-
-            <span>{format(duration)}</span>
-          </div>
+          </label>
         </div>
-
-        <label>
-          🔊
-
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.05"
-            value={volume}
-            onChange={(event) => {
-              setVolume(Number(event.target.value))
-            }}
-          />
-        </label>
-      </div>
+      )}
     </>
   )
 }

@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
@@ -11,6 +12,10 @@ import Player from './features/player/Player'
 import Library from './features/playlist/pages/Library'
 import PlaylistDetails from './features/playlist/pages/PlayListDetails'
 import LikedSongs from './features/playlist/pages/LikedSongs'
+
+import Login from './features/auth/Login'
+import Signup from './features/auth/Signup'
+
 import './features/playlist/styles/playlist.css'
 
 const initialSongs = [
@@ -60,17 +65,19 @@ function readStorage(key, fallback) {
   }
 }
 
-function AppLayout() {
+function AppLayout({ user, onLogout }) {
   const [playlists, setPlaylists] = useState(() =>
     readStorage('spotifyLitePlaylists', initialPlaylists),
   )
 
   const [likedSongs, setLikedSongs] = useState(() =>
-    readStorage('spotifyLiteLikedSongs', [initialSongs[0], initialSongs[2]]),
+    readStorage('spotifyLiteLikedSongs', [
+      initialSongs[0],
+      initialSongs[2],
+    ]),
   )
 
   const [allSongs] = useState(initialSongs)
-
   const [health, setHealth] = useState(null)
   const [error, setError] = useState(null)
 
@@ -107,21 +114,18 @@ function AppLayout() {
   return (
     <div className="spotify-app">
       <aside className="sidebar">
-        <h1 className="logo">♫ SpotifyLite</h1>
+        <h1 className="logo">SpotifyLite</h1>
 
         <nav className="main-nav">
           <NavLink to="/library" className="nav-link">
-            <span>⌂</span>
             Home
           </NavLink>
 
           <NavLink to="/library" className="nav-link">
-            <span>▤</span>
             Your Library
           </NavLink>
 
           <NavLink to="/liked" className="nav-link">
-            <span>♥</span>
             Liked Songs
           </NavLink>
         </nav>
@@ -131,8 +135,7 @@ function AppLayout() {
         <p className="sidebar-heading">YOUR COLLECTION</p>
 
         <NavLink to="/library" className="nav-link">
-          <span>＋</span>
-          Create Playlist
+          + Create Playlist
         </NavLink>
 
         <div className="sidebar-playlists">
@@ -157,13 +160,14 @@ function AppLayout() {
       <main className="main-content">
         <header className="topbar">
           <div className="navigation-buttons">
-            <button onClick={() => window.history.back()}>‹</button>
-            <button onClick={() => window.history.forward()}>›</button>
+            <button onClick={() => window.history.back()}>←</button>
+            <button onClick={() => window.history.forward()}>→</button>
           </div>
 
           <div className="profile-area">
-            <span>Welcome</span>
+            <span>Welcome {user?.name || user?.username || ''}</span>
             <div className="profile-avatar">U</div>
+            <button onClick={onLogout}>Logout</button>
           </div>
         </header>
 
@@ -207,7 +211,10 @@ function AppLayout() {
               }
             />
 
-            <Route path="*" element={<Navigate to="/library" replace />} />
+            <Route
+              path="*"
+              element={<Navigate to="/library" replace />}
+            />
           </Routes>
         </div>
       </main>
@@ -218,9 +225,38 @@ function AppLayout() {
 }
 
 export default function App() {
+  const [authPage, setAuthPage] = useState('login')
+  const [user, setUser] = useState(null)
+
+  function handleLoginSuccess(data) {
+    setUser(data)
+  }
+
+  function handleLogout() {
+    setUser(null)
+    setAuthPage('login')
+  }
+
+  if (!user) {
+    return (
+      <main>
+        {authPage === 'login' ? (
+          <Login
+            onSwitch={() => setAuthPage('signup')}
+            onLoginSuccess={handleLoginSuccess}
+          />
+        ) : (
+          <Signup
+            onSwitch={() => setAuthPage('login')}
+          />
+        )}
+      </main>
+    )
+  }
+
   return (
     <BrowserRouter>
-      <AppLayout />
+      <AppLayout user={user} onLogout={handleLogout} />
     </BrowserRouter>
   )
 }
