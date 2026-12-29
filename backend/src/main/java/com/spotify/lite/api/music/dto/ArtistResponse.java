@@ -1,3 +1,3 @@
-package com.spotify.lite.api.dto;
+package com.spotify.lite.api.music.dto;
 
 public record ArtistResponse(Long id, String name) {}

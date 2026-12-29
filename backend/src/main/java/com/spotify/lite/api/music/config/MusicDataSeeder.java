@@ -1,7 +1,7 @@
-package com.spotify.lite.api.config;
+package com.spotify.lite.api.music.config;
 
-import com.spotify.lite.api.entity.*;
-import com.spotify.lite.api.repository.*;
+import com.spotify.lite.api.music.entity.*;
+import com.spotify.lite.api.music.repository.*;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,4 +1,4 @@
-package com.spotify.lite.api.dto;
+package com.spotify.lite.api.music.dto;
 
 import java.util.List;
 

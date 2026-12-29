@@ -1,7 +1,7 @@
-package com.spotify.lite.api.dto;
+package com.spotify.lite.api.music.dto;
 
-import com.spotify.lite.api.entity.Album;
-import com.spotify.lite.api.entity.Song;
+import com.spotify.lite.api.music.entity.Album;
+import com.spotify.lite.api.music.entity.Song;
 
 // id, title, artist, audioUrl, duration: frontend aur player isi shape ko use karte hain
 public record SongResponse(Long id, String title, String artist, String audioUrl, String duration,

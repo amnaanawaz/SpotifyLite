@@ -1,8 +1,8 @@
-package com.spotify.lite.api.controller;
+package com.spotify.lite.api.music.controller;
 
 import java.util.List;
-import com.spotify.lite.api.dto.*;
-import com.spotify.lite.api.service.ArtistService;
+import com.spotify.lite.api.music.dto.*;
+import com.spotify.lite.api.music.service.ArtistService;
 import org.springframework.web.bind.annotation.*;
 
 @RestController

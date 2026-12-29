@@ -1,9 +1,9 @@
-package com.spotify.lite.api.service;
+package com.spotify.lite.api.music.service;
 
 import java.util.List;
-import com.spotify.lite.api.dto.*;
-import com.spotify.lite.api.entity.*;
-import com.spotify.lite.api.repository.*;
+import com.spotify.lite.api.music.dto.*;
+import com.spotify.lite.api.music.entity.*;
+import com.spotify.lite.api.music.repository.*;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

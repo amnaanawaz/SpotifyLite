@@ -1,4 +1,4 @@
-package com.spotify.lite.api.entity;
+package com.spotify.lite.api.music.entity;
 
 import jakarta.persistence.*;
 

@@ -1,7 +1,7 @@
-package com.spotify.lite.api.repository;
+package com.spotify.lite.api.music.repository;
 
 import java.util.List;
-import com.spotify.lite.api.entity.Song;
+import com.spotify.lite.api.music.entity.Song;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

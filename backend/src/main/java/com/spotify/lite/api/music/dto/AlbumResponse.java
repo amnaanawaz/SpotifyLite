@@ -1,6 +1,6 @@
-package com.spotify.lite.api.dto;
+package com.spotify.lite.api.music.dto;
 
-import com.spotify.lite.api.entity.Album;
+import com.spotify.lite.api.music.entity.Album;
 
 public record AlbumResponse(Long id, String title, Long artistId, String artist) {
     public static AlbumResponse from(Album a) {
