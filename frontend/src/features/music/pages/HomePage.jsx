@@ -82,19 +82,26 @@ export default function HomePage({
         </div>
       </section>
 
-      <section className="sp-section">
+      <section className="sp-section" id="artists-section">
         <div className="sp-section-head">
           <h2>Popular Artists</h2>
           <span className="sp-show-all">Show all</span>
         </div>
         <div className="sp-grid">
-          {artists.map((artist) => (
-            <ArtistCard
-              key={artist.id}
-              artist={artist}
-              onPlayArtist={onPlayArtist}
-            />
-          ))}
+          {artists.map((artist) => {
+            const matchedSong =
+              songs.find((s) => s.id === artist.songId) ||
+              songs.find((s) => s.artist.toLowerCase().includes(artist.name.toLowerCase()));
+            const isPlayingArtist = Boolean(matchedSong && currentTrack?.id === matchedSong.id && isPlaying);
+            return (
+              <ArtistCard
+                key={artist.id}
+                artist={artist}
+                isPlayingArtist={isPlayingArtist}
+                onPlayArtist={onPlayArtist}
+              />
+            );
+          })}
         </div>
       </section>
     </div>

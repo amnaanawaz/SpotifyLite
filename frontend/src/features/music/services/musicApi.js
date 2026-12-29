@@ -3,72 +3,72 @@ const API_BASE = "http://localhost:8081/api";
 export const FALLBACK_SONGS = [
   {
     id: 1,
-    title: "Midnight Echoes",
-    artist: "Arooj & Co.",
-    album: "Late Hours",
-    duration: "3:42",
-    coverGradient: "linear-gradient(135deg, #1db954 0%, #0f3d22 100%)",
-    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+    title: "Pasoori Vibe (Local Demo)",
+    artist: "Ali Sethi",
+    album: "Coke Studio Sessions",
+    duration: "0:06",
+    coverGradient: "linear-gradient(135deg, #0ea5e9 0%, #0f172a 100%)",
+    audioUrl: "/audio/pasoori-demo.wav"
   },
   {
     id: 2,
-    title: "Pasoori Vibe (Demo)",
-    artist: "Ali Sethi & Shae Gill (Demo)",
-    album: "Coke Studio Sessions",
-    duration: "3:44",
-    coverGradient: "linear-gradient(135deg, #0ea5e9 0%, #0f172a 100%)",
-    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+    title: "Lahore Nights (Local Demo)",
+    artist: "Atif Aslam",
+    album: "Pakistani Indie",
+    duration: "0:06",
+    coverGradient: "linear-gradient(135deg, #e13300 0%, #3d1208 100%)",
+    audioUrl: "/audio/lahore-nights-demo.wav"
   },
   {
     id: 3,
-    title: "Lahore Nights (Demo)",
-    artist: "Atif Aslam (Demo)",
-    album: "Pakistani Indie",
-    duration: "3:18",
-    coverGradient: "linear-gradient(135deg, #e13300 0%, #3d1208 100%)",
-    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"
+    title: "Midnight Echoes (Local Demo)",
+    artist: "Arooj Aftab",
+    album: "Late Hours",
+    duration: "0:06",
+    coverGradient: "linear-gradient(135deg, #1db954 0%, #0f3d22 100%)",
+    audioUrl: "/audio/midnight-echoes-demo.wav"
   },
   {
     id: 4,
-    title: "Saffron Skies",
-    artist: "Noor Ensemble",
-    album: "Horizon",
-    duration: "3:54",
-    coverGradient: "linear-gradient(135deg, #ba5d07 0%, #2e1804 100%)",
-    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3"
+    title: "Khamoshi (Local Demo)",
+    artist: "Kaavish",
+    album: "Indie Rock",
+    duration: "0:06",
+    coverGradient: "linear-gradient(135deg, #8d67ab 0%, #241633 100%)",
+    audioUrl: "/audio/khamoshi-demo.wav"
   },
   {
     id: 5,
-    title: "Velvet Frequencies",
-    artist: "Kiran",
-    album: "Afterglow",
-    duration: "2:58",
-    coverGradient: "linear-gradient(135deg, #8d67ab 0%, #241633 100%)",
-    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3"
+    title: "Saffron Skies (Local Demo)",
+    artist: "Noor Ensemble",
+    album: "Horizon",
+    duration: "0:06",
+    coverGradient: "linear-gradient(135deg, #ba5d07 0%, #2e1804 100%)",
+    audioUrl: "/audio/saffron-skies-demo.wav"
   },
   {
     id: 6,
-    title: "Kohsar Rain",
+    title: "Kohsar Rain (Local Demo)",
     artist: "Zainab",
     album: "Monsoon Sessions",
-    duration: "4:12",
+    duration: "0:06",
     coverGradient: "linear-gradient(135deg, #148a08 0%, #092905 100%)",
-    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3"
+    audioUrl: "/audio/kohsar-rain-demo.wav"
   }
 ];
 
 export const FALLBACK_ALBUMS = [
-  { id: 101, title: "Coke Studio Sessions", artist: "Ali Sethi & Shae Gill (Demo)", year: "2026", gradient: "linear-gradient(135deg, #0ea5e9, #0f172a)" },
-  { id: 102, title: "Pakistani Indie", artist: "Atif Aslam (Demo)", year: "2026", gradient: "linear-gradient(135deg, #e13300, #1f1111)" },
-  { id: 103, title: "Late Hours", artist: "Arooj & Co.", year: "2026", gradient: "linear-gradient(135deg, #1db954, #102a1a)" },
-  { id: 104, title: "Horizon", artist: "Noor Ensemble", year: "2026", gradient: "linear-gradient(135deg, #f59e0b, #231709)" }
+  { id: 101, title: "Coke Studio Sessions", artist: "Ali Sethi", year: "2026", gradient: "linear-gradient(135deg, #0ea5e9, #0f172a)" },
+  { id: 102, title: "Pakistani Indie", artist: "Atif Aslam", year: "2026", gradient: "linear-gradient(135deg, #e13300, #1f1111)" },
+  { id: 103, title: "Late Hours", artist: "Arooj Aftab", year: "2026", gradient: "linear-gradient(135deg, #1db954, #102a1a)" },
+  { id: 104, title: "Indie Rock", artist: "Kaavish", year: "2026", gradient: "linear-gradient(135deg, #8d67ab, #241633)" }
 ];
 
 export const FALLBACK_ARTISTS = [
-  { id: 201, name: "Ali Sethi", genre: "Pakistani Folk / Pop", gradient: "linear-gradient(135deg, #0ea5e9, #181818)" },
-  { id: 202, name: "Atif Aslam", genre: "Playback & Pop", gradient: "linear-gradient(135deg, #e13300, #181818)" },
-  { id: 203, name: "Arooj Aftab", genre: "Neo-Sufi / Jazz", gradient: "linear-gradient(135deg, #1db954, #181818)" },
-  { id: 204, name: "Kaavish", genre: "Indie Rock", gradient: "linear-gradient(135deg, #8d67ab, #181818)" }
+  { id: 201, name: "Ali Sethi", genre: "Pakistani Folk / Pop", songId: 1, gradient: "linear-gradient(135deg, #0ea5e9, #181818)" },
+  { id: 202, name: "Atif Aslam", genre: "Playback & Pop", songId: 2, gradient: "linear-gradient(135deg, #e13300, #181818)" },
+  { id: 203, name: "Arooj Aftab", genre: "Neo-Sufi / Jazz", songId: 3, gradient: "linear-gradient(135deg, #1db954, #181818)" },
+  { id: 204, name: "Kaavish", genre: "Indie Rock", songId: 4, gradient: "linear-gradient(135deg, #8d67ab, #181818)" }
 ];
 
 export async function fetchAllSongs() {

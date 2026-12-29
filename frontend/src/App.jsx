@@ -25,6 +25,7 @@ export default function App() {
 
   const [currentTrack, setCurrentTrack] = useState(FALLBACK_SONGS[0]);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [playerError, setPlayerError] = useState("");
   const [progress, setProgress] = useState(0);
   const [volume, setVolume] = useState(0.8);
   const audioRef = useRef(null);
@@ -52,18 +53,34 @@ export default function App() {
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || !currentTrack) return;
     audio.volume = volume;
     if (isPlaying) {
-      audio.play().catch(() => setIsPlaying(false));
+      setPlayerError("");
+      audio.play().catch(() => {
+        setIsPlaying(false);
+        setPlayerError("Audio blocked — click Play again.");
+      });
     } else {
       audio.pause();
     }
   }, [isPlaying, currentTrack, volume]);
 
   function handlePlaySong(song) {
+    if (!song) return;
+    setPlayerError("");
     if (currentTrack?.id === song.id) {
-      setIsPlaying((prev) => !prev);
+      const audio = audioRef.current;
+      if (isPlaying) {
+        audio?.pause();
+        setIsPlaying(false);
+      } else {
+        setIsPlaying(true);
+        audio?.play().catch(() => {
+          setIsPlaying(false);
+          setPlayerError("Audio blocked — click Play again.");
+        });
+      }
     } else {
       setCurrentTrack(song);
       setProgress(0);
@@ -72,30 +89,31 @@ export default function App() {
   }
 
   function handlePlayArtist(artist) {
-    const firstName = artist.name.split(" ")[0].toLowerCase();
     const match =
-      songs.find((s) => s.artist.toLowerCase().includes(firstName)) || songs[0];
-    if (match) {
-      setCurrentTrack(match);
+      songs.find((s) => s.id === artist.songId) ||
+      songs.find((s) => s.artist.toLowerCase().includes(artist.name.toLowerCase())) ||
+      songs[0];
+    handlePlaySong(match);
+  }
+
+  function handleNext() {
+    if (!songs.length) return;
+    const idx = songs.findIndex((s) => s.id === currentTrack?.id);
+    const next = songs[(idx + 1) % songs.length];
+    if (next) {
+      setCurrentTrack(next);
       setProgress(0);
       setIsPlaying(true);
     }
   }
 
-  function handleNext() {
-    const idx = songs.findIndex((s) => s.id === currentTrack?.id);
-    const next = songs[(idx + 1) % songs.length];
-    if (next) {
-      setCurrentTrack(next);
-      setIsPlaying(true);
-    }
-  }
-
   function handlePrev() {
+    if (!songs.length) return;
     const idx = songs.findIndex((s) => s.id === currentTrack?.id);
     const prev = songs[(idx - 1 + songs.length) % songs.length];
     if (prev) {
       setCurrentTrack(prev);
+      setProgress(0);
       setIsPlaying(true);
     }
   }
@@ -204,6 +222,7 @@ export default function App() {
             currentTrack={currentTrack}
             isPlaying={isPlaying}
             onPlaySong={handlePlaySong}
+            onPlayArtist={handlePlayArtist}
           />
         )}
       </main>
@@ -212,9 +231,14 @@ export default function App() {
         <audio
           ref={audioRef}
           src={currentTrack?.audioUrl}
+          preload="metadata"
           onTimeUpdate={(e) => {
             const el = e.currentTarget;
             if (el.duration) setProgress((el.currentTime / el.duration) * 100);
+          }}
+          onError={() => {
+            setIsPlaying(false);
+            setPlayerError("Local audio file failed to load.");
           }}
           onEnded={handleNext}
         />
@@ -227,7 +251,10 @@ export default function App() {
           </div>
           <div>
             <div className="sp-player-title">{currentTrack?.title}</div>
-            <div className="sp-player-artist">{currentTrack?.artist}</div>
+            <div className="sp-player-artist">
+              {currentTrack?.artist}
+              {playerError ? ` • ${playerError}` : ""}
+            </div>
           </div>
         </div>
 
@@ -239,7 +266,7 @@ export default function App() {
             <button
               type="button"
               className="sp-ctrl-play"
-              onClick={() => setIsPlaying((p) => !p)}
+              onClick={() => handlePlaySong(currentTrack)}
             >
               {isPlaying ? "❚❚" : "▶"}
             </button>

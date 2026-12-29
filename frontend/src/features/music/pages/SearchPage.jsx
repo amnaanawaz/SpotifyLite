@@ -3,12 +3,12 @@ import AlbumCard from "../components/AlbumCard";
 import ArtistCard from "../components/ArtistCard";
 
 const BROWSE_CATEGORIES = [
-  { id: 1, label: "Pop", color: "#148a08" },
-  { id: 2, label: "Hip-Hop", color: "#ba5d07" },
-  { id: 3, label: "Indie", color: "#e13300" },
-  { id: 4, label: "Chill", color: "#509bf5" },
-  { id: 5, label: "Workout", color: "#777777" },
-  { id: 6, label: "Focus", color: "#8d67ab" }
+  { id: 1, label: "Ali Sethi", color: "#0ea5e9" },
+  { id: 2, label: "Atif Aslam", color: "#e13300" },
+  { id: 3, label: "Arooj Aftab", color: "#1db954" },
+  { id: 4, label: "Kaavish", color: "#8d67ab" },
+  { id: 5, label: "Coke Studio", color: "#ba5d07" },
+  { id: 6, label: "Indie", color: "#148a08" }
 ];
 
 export default function SearchPage({
@@ -19,7 +19,8 @@ export default function SearchPage({
   artists,
   currentTrack,
   isPlaying,
-  onPlaySong
+  onPlaySong,
+  onPlayArtist
 }) {
   const hasQuery = query.trim().length > 0;
 
@@ -86,7 +87,11 @@ export default function SearchPage({
               </div>
               <div className="sp-grid">
                 {artists.map((artist) => (
-                  <ArtistCard key={artist.id} artist={artist} />
+                  <ArtistCard
+                    key={artist.id}
+                    artist={artist}
+                    onPlayArtist={onPlayArtist}
+                  />
                 ))}
               </div>
             </section>

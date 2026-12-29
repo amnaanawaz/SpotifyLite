@@ -1,4 +1,4 @@
-export default function ArtistCard({ artist, onPlayArtist }) {
+export default function ArtistCard({ artist, isPlayingArtist, onPlayArtist }) {
   return (
     <div className="sp-card sp-card--artist" onClick={() => onPlayArtist && onPlayArtist(artist)}>
       <div
@@ -8,14 +8,14 @@ export default function ArtistCard({ artist, onPlayArtist }) {
         <span className="sp-art-letter">{artist.name?.charAt(0) || "★"}</span>
         <button
           type="button"
-          className="sp-play-fab"
+          className={`sp-play-fab ${isPlayingArtist ? "is-visible" : ""}`}
           aria-label={`Play ${artist.name}`}
           onClick={(e) => {
             e.stopPropagation();
             onPlayArtist && onPlayArtist(artist);
           }}
         >
-          ▶
+          {isPlayingArtist ? "❚❚" : "▶"}
         </button>
       </div>
       <div className="sp-card-title">{artist.name}</div>
