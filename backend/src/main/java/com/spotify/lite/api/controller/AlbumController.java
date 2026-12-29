@@ -1,0 +1,20 @@
+package com.spotify.lite.api.controller;
+
+import java.util.List;
+import com.spotify.lite.api.dto.*;
+import com.spotify.lite.api.service.AlbumService;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/albums")
+public class AlbumController {
+    private final AlbumService service;
+
+    public AlbumController(AlbumService service) { this.service = service; }
+
+    @GetMapping
+    public List<AlbumResponse> all() { return service.getAll(); }
+
+    @GetMapping("/{id}")
+    public AlbumDetails one(@PathVariable("id") Long id) { return service.getById(id); }
+}
