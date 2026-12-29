@@ -1,315 +1,257 @@
-
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from "react";
+import HomePage from "./features/music/pages/HomePage";
+import SearchPage from "./features/music/pages/SearchPage";
 import {
-  BrowserRouter,
-  NavLink,
-  Navigate,
-  Route,
-  Routes,
-} from 'react-router-dom'
+  FALLBACK_ALBUMS,
+  FALLBACK_ARTISTS,
+  FALLBACK_SONGS,
+  fetchAllAlbums,
+  fetchAllArtists,
+  fetchAllSongs,
+  searchMusic
+} from "./features/music/services/musicApi";
 
-import Player from './features/player/Player'
-import Library from './features/playlist/pages/Library'
-import PlaylistDetails from './features/playlist/pages/PlaylistDetails'
-import LikedSongs from './features/playlist/pages/LikedSongs'
+export default function App() {
+  const [activeTab, setActiveTab] = useState("home");
+  const [query, setQuery] = useState("");
+  const [songs, setSongs] = useState(FALLBACK_SONGS);
+  const [albums, setAlbums] = useState(FALLBACK_ALBUMS);
+  const [artists, setArtists] = useState(FALLBACK_ARTISTS);
+  const [searchResults, setSearchResults] = useState({
+    songs: FALLBACK_SONGS,
+    albums: FALLBACK_ALBUMS,
+    artists: FALLBACK_ARTISTS
+  });
 
-import Login from './features/auth/Login'
-import Signup from './features/auth/Signup'
+  const [currentTrack, setCurrentTrack] = useState(FALLBACK_SONGS[0]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [volume, setVolume] = useState(0.8);
+  const audioRef = useRef(null);
 
-import Home from './features/music/pages/Home'
-import Search from './features/music/pages/Search'
-import AlbumDetails from './features/music/pages/AlbumDetails'
-import ArtistDetails from './features/music/pages/ArtistDetails'
-import Icon from './features/music/components/Icon'
-import { getSongs } from './features/music/musicApi'
-import { songs as playerSongs } from './features/player/dummySongs'
+  useEffect(() => {
+    Promise.all([fetchAllSongs(), fetchAllAlbums(), fetchAllArtists()]).then(
+      ([s, al, ar]) => {
+        setSongs(s);
+        setAlbums(al);
+        setArtists(ar);
+        if (s.length) setCurrentTrack(s[0]);
+      }
+    );
+  }, []);
 
-import './features/playlist/styles/playlist.css'
-import './features/music/music.css'
+  useEffect(() => {
+    let cancelled = false;
+    searchMusic(query).then((res) => {
+      if (!cancelled) setSearchResults(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [query]);
 
-const initialSongs = [
-  { id: 1, title: 'Blinding Lights', artist: 'The Weeknd', duration: '3:20' },
-  { id: 2, title: 'Perfect', artist: 'Ed Sheeran', duration: '4:23' },
-  { id: 3, title: 'Until I Found You', artist: 'Stephen Sanchez', duration: '2:57' },
-  { id: 4, title: 'Die With A Smile', artist: 'Lady Gaga, Bruno Mars', duration: '4:11' },
-  { id: 5, title: 'Shape of You', artist: 'Ed Sheeran', duration: '3:53' },
-  { id: 6, title: 'Starboy', artist: 'The Weeknd', duration: '3:50' },
-  { id: 7, title: 'Night Changes', artist: 'One Direction', duration: '4:00' },
-  { id: 8, title: 'Lovely', artist: 'Billie Eilish, Khalid', duration: '3:20' },
-]
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = volume;
+    if (isPlaying) {
+      audio.play().catch(() => setIsPlaying(false));
+    } else {
+      audio.pause();
+    }
+  }, [isPlaying, currentTrack, volume]);
 
-const initialPlaylists = [
-  {
-    id: 1,
-    name: 'My Favorites',
-    description: 'Songs I love listening to',
-    songs: [initialSongs[0], initialSongs[1]],
-  },
-  {
-    id: 2,
-    name: 'Chill Vibes',
-    description: 'Relax and enjoy your music',
-    songs: [initialSongs[2], initialSongs[7]],
-  },
-  {
-    id: 3,
-    name: 'Workout Mix',
-    description: 'Music to keep me motivated',
-    songs: [initialSongs[4], initialSongs[5]],
-  },
-  {
-    id: 4,
-    name: 'Study Playlist',
-    description: 'Focus and concentration',
-    songs: [initialSongs[6], initialSongs[1]],
-  },
-]
-
-function readStorage(key, fallback) {
-  try {
-    const saved = localStorage.getItem(key)
-    return saved ? JSON.parse(saved) : fallback
-  } catch {
-    return fallback
+  function handlePlaySong(song) {
+    if (currentTrack?.id === song.id) {
+      setIsPlaying((prev) => !prev);
+    } else {
+      setCurrentTrack(song);
+      setProgress(0);
+      setIsPlaying(true);
+    }
   }
-}
 
-function AppLayout({ user, onLogout }) {
-  const [playlists, setPlaylists] = useState(() =>
-    readStorage('spotifyLitePlaylists', initialPlaylists),
-  )
+  function handleNext() {
+    const idx = songs.findIndex((s) => s.id === currentTrack?.id);
+    const next = songs[(idx + 1) % songs.length];
+    if (next) {
+      setCurrentTrack(next);
+      setIsPlaying(true);
+    }
+  }
 
-  const [likedSongs, setLikedSongs] = useState(() =>
-    readStorage('spotifyLiteLikedSongs', [
-      initialSongs[0],
-      initialSongs[2],
-    ]),
-  )
-
-  const [allSongs, setAllSongs] = useState(initialSongs)
-  const [songsReady, setSongsReady] = useState(false)
-  const [showQueue, setShowQueue] = useState(false)
-
-  // Backend ke songs library aur player dono ko dete hain.
-  // Player abhi dummySongs list use karta hai, is liye usi list ko bharte hain
-  // (Member 4 baad mein Player ko direct API se jor sakti hai).
-  useEffect(() => {
-    getSongs()
-      .then((data) => {
-        if (data.length === 0) return
-        setAllSongs(data)
-        playerSongs.splice(0, playerSongs.length, ...data)
-      })
-      .catch(() => {})
-      .finally(() => setSongsReady(true))
-  }, [])
-  const [health, setHealth] = useState(null)
-  const [error, setError] = useState(null)
-
-  useEffect(() => {
-    localStorage.setItem('spotifyLitePlaylists', JSON.stringify(playlists))
-  }, [playlists])
-
-  useEffect(() => {
-    localStorage.setItem('spotifyLiteLikedSongs', JSON.stringify(likedSongs))
-  }, [likedSongs])
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`)
-        }
-        return response.json()
-      })
-      .then(setHealth)
-      .catch((err) => setError(err.message))
-  }, [])
-
-  const toggleLike = (song) => {
-    setLikedSongs((previous) => {
-      const alreadyLiked = previous.some((item) => item.id === song.id)
-
-      return alreadyLiked
-        ? previous.filter((item) => item.id !== song.id)
-        : [...previous, song]
-    })
+  function handlePrev() {
+    const idx = songs.findIndex((s) => s.id === currentTrack?.id);
+    const prev = songs[(idx - 1 + songs.length) % songs.length];
+    if (prev) {
+      setCurrentTrack(prev);
+      setIsPlaying(true);
+    }
   }
 
   return (
-    <div className={showQueue ? 'spotify-app show-queue' : 'spotify-app'}>
-      <aside className="sidebar">
-        <h1 className="logo">SpotifyLite</h1>
-
-        <nav className="main-nav">
-          <NavLink to="/" end className="nav-link">
-            <Icon name="home" /> Home
-          </NavLink>
-
-          <NavLink to="/search" className="nav-link">
-            <Icon name="search" /> Search
-          </NavLink>
-
-          <NavLink to="/library" className="nav-link">
-            <Icon name="library" /> Your Library
-          </NavLink>
-
-          <NavLink to="/liked" className="nav-link">
-            <Icon name="heart" /> Liked Songs
-          </NavLink>
-        </nav>
-
-        <div className="sidebar-divider" />
-
-        <p className="sidebar-heading">YOUR COLLECTION</p>
-
-        <NavLink to="/library" className="nav-link">
-          <Icon name="plus" /> Create Playlist
-        </NavLink>
-
-        <div className="sidebar-playlists">
-          {playlists.map((playlist) => (
-            <NavLink
-              key={playlist.id}
-              to={`/playlist/${playlist.id}`}
-              className="sidebar-playlist-link"
-            >
-              {playlist.name}
-            </NavLink>
-          ))}
+    <div className="sp-shell">
+      <aside className="sp-sidebar">
+        <div className="sp-panel sp-nav-panel">
+          <div className="sp-logo">
+            <span className="sp-logo-dot" />
+            <span>SpotifyLite</span>
+          </div>
+          <button
+            type="button"
+            className={`sp-nav-btn ${activeTab === "home" ? "is-active" : ""}`}
+            onClick={() => setActiveTab("home")}
+          >
+            ⌂ Home
+          </button>
+          <button
+            type="button"
+            className={`sp-nav-btn ${activeTab === "search" ? "is-active" : ""}`}
+            onClick={() => setActiveTab("search")}
+          >
+            ⌕ Search
+          </button>
         </div>
 
-        <div className="backend-status">
-          {error && <span>Backend: Disconnected</span>}
-          {!error && !health && <span>Connecting to backend...</span>}
-          {health && <span>Backend: {health.status}</span>}
+        <div className="sp-panel sp-library-panel">
+          <div className="sp-library-header">
+            <span>Your Library</span>
+            <span className="sp-plus">+</span>
+          </div>
+          <div className="sp-lib-card">
+            <div className="sp-lib-badge">♥</div>
+            <div>
+              <div className="sp-lib-title">Liked Songs</div>
+              <div className="sp-lib-sub">Playlist • {songs.length} songs</div>
+            </div>
+          </div>
+          {albums.map((al) => (
+            <div
+              key={al.id}
+              className="sp-lib-card"
+              onClick={() => {
+                setQuery(al.title);
+                setActiveTab("search");
+              }}
+            >
+              <div className="sp-lib-badge" style={{ background: al.gradient }}>
+                {al.title.charAt(0)}
+              </div>
+              <div>
+                <div className="sp-lib-title">{al.title}</div>
+                <div className="sp-lib-sub">Album • {al.artist}</div>
+              </div>
+            </div>
+          ))}
         </div>
       </aside>
 
-      <main className="main-content">
-        <header className="topbar">
-          <div className="navigation-buttons">
-            <button onClick={() => window.history.back()}>←</button>
-            <button onClick={() => window.history.forward()}>→</button>
-          </div>
-
-          <div className="profile-area">
-            <span>Welcome {user?.name || user?.username || ''}</span>
-            <button
-              className="pill-button"
-              onClick={() => setShowQueue((open) => !open)}
-              aria-pressed={showQueue}
-            >
-              Queue
+      <main className="sp-main">
+        <header className="sp-topbar">
+          <div className="sp-nav-arrows">
+            <button type="button" className="sp-circle-btn" onClick={() => setActiveTab("home")}>
+              ‹
             </button>
-            <div className="profile-avatar">
-              {(user?.name || 'U').charAt(0).toUpperCase()}
-            </div>
-            <button className="pill-button" onClick={onLogout}>Logout</button>
+            <button type="button" className="sp-circle-btn" onClick={() => setActiveTab("search")}>
+              ›
+            </button>
+            {activeTab === "search" && (
+              <input
+                className="sp-search-input"
+                type="text"
+                placeholder="What do you want to play?"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                autoFocus
+              />
+            )}
           </div>
+          <div className="sp-user-pill">HM</div>
         </header>
 
-        <div className="page-content">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route
-              path="/search"
-              element={<Search likedSongs={likedSongs} toggleLike={toggleLike} />}
-            />
-            <Route
-              path="/album/:id"
-              element={<AlbumDetails likedSongs={likedSongs} toggleLike={toggleLike} />}
-            />
-            <Route
-              path="/artist/:id"
-              element={<ArtistDetails likedSongs={likedSongs} toggleLike={toggleLike} />}
-            />
-
-            <Route
-              path="/library"
-              element={
-                <Library
-                  playlists={playlists}
-                  setPlaylists={setPlaylists}
-                  allSongs={allSongs}
-                  likedSongs={likedSongs}
-                  toggleLike={toggleLike}
-                />
-              }
-            />
-
-            <Route
-              path="/playlist/:id"
-              element={
-                <PlaylistDetails
-                  playlists={playlists}
-                  setPlaylists={setPlaylists}
-                  allSongs={allSongs}
-                  likedSongs={likedSongs}
-                  toggleLike={toggleLike}
-                />
-              }
-            />
-
-            <Route
-              path="/liked"
-              element={
-                <LikedSongs
-                  likedSongs={likedSongs}
-                  toggleLike={toggleLike}
-                />
-              }
-            />
-
-            <Route
-              path="*"
-              element={<Navigate to="/" replace />}
-            />
-          </Routes>
-        </div>
-      </main>
-
-      {songsReady && <Player />}
-    </div>
-  )
-}
-
-export default function App() {
-  const [authPage, setAuthPage] = useState('login')
-  // Refresh par login barqarar rahe (JWT aane tak)
-  const [user, setUser] = useState(() => readStorage('spotifyLiteUser', null))
-
-  function handleLoginSuccess(data) {
-    localStorage.setItem('spotifyLiteUser', JSON.stringify(data))
-    setUser(data)
-  }
-
-  function handleLogout() {
-    localStorage.removeItem('spotifyLiteUser')
-    setUser(null)
-    setAuthPage('login')
-  }
-
-  if (!user) {
-    return (
-      <main>
-        {authPage === 'login' ? (
-          <Login
-            onSwitch={() => setAuthPage('signup')}
-            onLoginSuccess={handleLoginSuccess}
+        {activeTab === "home" ? (
+          <HomePage
+            songs={songs}
+            albums={albums}
+            artists={artists}
+            currentTrack={currentTrack}
+            isPlaying={isPlaying}
+            onPlaySong={handlePlaySong}
+            onFilterByText={(txt) => {
+              setQuery(txt);
+              setActiveTab("search");
+            }}
           />
         ) : (
-          <Signup
-            onSwitch={() => setAuthPage('login')}
+          <SearchPage
+            query={query}
+            onQueryChange={setQuery}
+            songs={searchResults.songs}
+            albums={searchResults.albums}
+            artists={searchResults.artists}
+            currentTrack={currentTrack}
+            isPlaying={isPlaying}
+            onPlaySong={handlePlaySong}
           />
         )}
       </main>
-    )
-  }
 
-  return (
-    <BrowserRouter>
-      <AppLayout user={user} onLogout={handleLogout} />
-    </BrowserRouter>
-  )
+      <footer className="sp-player">
+        <audio
+          ref={audioRef}
+          src={currentTrack?.audioUrl}
+          onTimeUpdate={(e) => {
+            const el = e.currentTarget;
+            if (el.duration) setProgress((el.currentTime / el.duration) * 100);
+          }}
+          onEnded={handleNext}
+        />
+        <div className="sp-player-left">
+          <div
+            className="sp-player-thumb"
+            style={{ background: currentTrack?.coverGradient }}
+          >
+            {currentTrack?.title?.charAt(0) || "♪"}
+          </div>
+          <div>
+            <div className="sp-player-title">{currentTrack?.title}</div>
+            <div className="sp-player-artist">{currentTrack?.artist}</div>
+          </div>
+        </div>
+
+        <div className="sp-player-center">
+          <div className="sp-controls">
+            <button type="button" className="sp-ctrl-btn" onClick={handlePrev}>
+              ⏮
+            </button>
+            <button
+              type="button"
+              className="sp-ctrl-play"
+              onClick={() => setIsPlaying((p) => !p)}
+            >
+              {isPlaying ? "❚❚" : "▶"}
+            </button>
+            <button type="button" className="sp-ctrl-btn" onClick={handleNext}>
+              ⏭
+            </button>
+          </div>
+          <div className="sp-progress-bar">
+            <div className="sp-progress-fill" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+
+        <div className="sp-player-right">
+          <span className="sp-vol-icon">🔊</span>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+          />
+        </div>
+      </footer>
+    </div>
+  );
 }

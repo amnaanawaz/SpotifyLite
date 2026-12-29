@@ -1,16 +1,27 @@
-import { playSong } from '../musicApi'
-import Cover from './Cover'
-import Icon from './Icon'
-
-export default function SongCard({ song }) {
+export default function SongCard({ song, isCurrent, isPlaying, onPlay }) {
   return (
-    <button type="button" className="music-card" onClick={() => playSong(song)}>
-      <div className="card-art">
-        <Cover name={song.title} />
-        <span className="card-play"><Icon name="play" /></span>
+    <div className="sp-card" onClick={() => onPlay(song)}>
+      <div
+        className="sp-card-art"
+        style={{ background: song.coverGradient || "linear-gradient(135deg, #1db954, #143d24)" }}
+      >
+        <span className="sp-art-letter">{song.title?.charAt(0) || "♪"}</span>
+        <button
+          type="button"
+          className={`sp-play-fab ${isCurrent && isPlaying ? "is-visible" : ""}`}
+          aria-label={`Play ${song.title}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onPlay(song);
+          }}
+        >
+          {isCurrent && isPlaying ? "❚❚" : "▶"}
+        </button>
       </div>
-      <strong>{song.title}</strong>
-      <span>{song.artist}</span>
-    </button>
-  )
+      <div className="sp-card-title">{song.title}</div>
+      <div className="sp-card-sub">
+        {song.artist} {song.album ? `• ${song.album}` : ""}
+      </div>
+    </div>
+  );
 }
