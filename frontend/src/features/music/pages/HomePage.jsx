@@ -9,6 +9,7 @@ export default function HomePage({
   currentTrack,
   isPlaying,
   onPlaySong,
+  onPlayArtist,
   onFilterByText
 }) {
   return (
@@ -16,7 +17,7 @@ export default function HomePage({
       <div className="sp-chips">
         <button type="button" className="sp-chip is-active">All</button>
         <button type="button" className="sp-chip">Music</button>
-        <button type="button" className="sp-chip">Podcasts</button>
+        <button type="button" className="sp-chip">PK Picks</button>
       </div>
 
       <div className="sp-quick-grid">
@@ -49,7 +50,7 @@ export default function HomePage({
 
       <section className="sp-section">
         <div className="sp-section-head">
-          <h2>Made For You</h2>
+          <h2>Made For You (Incl. PK Demos)</h2>
           <span className="sp-show-all">Show all</span>
         </div>
         <div className="sp-grid">
@@ -91,7 +92,7 @@ export default function HomePage({
             <ArtistCard
               key={artist.id}
               artist={artist}
-              onSelect={(ar) => onFilterByText && onFilterByText(ar.name)}
+              onPlayArtist={onPlayArtist}
             />
           ))}
         </div>

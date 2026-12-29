@@ -71,6 +71,17 @@ export default function App() {
     }
   }
 
+  function handlePlayArtist(artist) {
+    const firstName = artist.name.split(" ")[0].toLowerCase();
+    const match =
+      songs.find((s) => s.artist.toLowerCase().includes(firstName)) || songs[0];
+    if (match) {
+      setCurrentTrack(match);
+      setProgress(0);
+      setIsPlaying(true);
+    }
+  }
+
   function handleNext() {
     const idx = songs.findIndex((s) => s.id === currentTrack?.id);
     const next = songs[(idx + 1) % songs.length];
@@ -177,6 +188,7 @@ export default function App() {
             currentTrack={currentTrack}
             isPlaying={isPlaying}
             onPlaySong={handlePlaySong}
+            onPlayArtist={handlePlayArtist}
             onFilterByText={(txt) => {
               setQuery(txt);
               setActiveTab("search");

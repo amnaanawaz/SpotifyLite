@@ -1,6 +1,6 @@
-export default function ArtistCard({ artist, onSelect }) {
+export default function ArtistCard({ artist, onPlayArtist }) {
   return (
-    <div className="sp-card sp-card--artist" onClick={() => onSelect && onSelect(artist)}>
+    <div className="sp-card sp-card--artist" onClick={() => onPlayArtist && onPlayArtist(artist)}>
       <div
         className="sp-card-art sp-card-art--round"
         style={{ background: artist.gradient || "linear-gradient(135deg, #1db954, #181818)" }}
@@ -12,14 +12,14 @@ export default function ArtistCard({ artist, onSelect }) {
           aria-label={`Play ${artist.name}`}
           onClick={(e) => {
             e.stopPropagation();
-            onSelect && onSelect(artist);
+            onPlayArtist && onPlayArtist(artist);
           }}
         >
           ▶
         </button>
       </div>
       <div className="sp-card-title">{artist.name}</div>
-      <div className="sp-card-sub">Artist</div>
+      <div className="sp-card-sub">{artist.genre || "Artist"}</div>
     </div>
   );
 }
