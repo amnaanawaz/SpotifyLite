@@ -1,4 +1,3 @@
-
 package com.spotify.lite.api.player;
 
 import java.util.LinkedHashMap;
@@ -8,34 +7,27 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class PlaybackService {
-
     private final PlayHistoryRepository historyRepo;
     private final SavedStateRepository stateRepo;
     private final LinkedList<Track> queue = new LinkedList<>();
 
-    public PlaybackService(
-            PlayHistoryRepository historyRepo,
-            SavedStateRepository stateRepo) {
+    public PlaybackService(PlayHistoryRepository historyRepo, SavedStateRepository stateRepo) {
         this.historyRepo = historyRepo;
         this.stateRepo = stateRepo;
     }
 
     public synchronized void add(Track track) {
         var last = historyRepo.findTop50ByOrderByIdDesc().stream().findFirst();
-
-        if (last.isEmpty()
-                || !last.get().toTrack().id().equals(track.id())) {
+        if (last.isEmpty() || !last.get().toTrack().id().equals(track.id())) {
             historyRepo.save(new PlayHistory(track));
         }
     }
 
     public List<Track> getRecent() {
         var unique = new LinkedHashMap<Long, Track>();
-
         for (var h : historyRepo.findTop50ByOrderByIdDesc()) {
             unique.putIfAbsent(h.toTrack().id(), h.toTrack());
         }
-
         return unique.values().stream().limit(10).toList();
     }
 
@@ -65,9 +57,5 @@ public class PlaybackService {
 
     public synchronized Track nextInQueue() {
         return queue.pollFirst();
-    }
-
-    public synchronized void clearQueue() {
-        queue.clear();
     }
 }

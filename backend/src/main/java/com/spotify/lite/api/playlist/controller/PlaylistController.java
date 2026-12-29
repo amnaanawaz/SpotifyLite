@@ -1,8 +1,6 @@
-
 package com.spotify.lite.api.playlist.controller;
 
-import com.spotify.lite.api.playlist.dto.PlaylistRequest;
-import com.spotify.lite.api.playlist.dto.PlaylistResponse;
+import com.spotify.lite.api.playlist.Playlist;
 import com.spotify.lite.api.playlist.service.PlaylistService;
 
 import org.springframework.http.HttpStatus;
@@ -23,42 +21,37 @@ public class PlaylistController {
 
     // Create playlist
     @PostMapping
-    public ResponseEntity<PlaylistResponse> createPlaylist(
-            @RequestBody PlaylistRequest request) {
+    public ResponseEntity<Playlist> createPlaylist(
+            @RequestBody Playlist playlist) {
 
-        PlaylistResponse response =
-                playlistService.createPlaylist(request);
+        Playlist response = playlistService.createPlaylist(playlist);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     // Get all playlists
     @GetMapping
-    public ResponseEntity<List<PlaylistResponse>> getAllPlaylists() {
+    public ResponseEntity<List<Playlist>> getAllPlaylists() {
 
-        return ResponseEntity.ok(
-                playlistService.getAllPlaylists()
-        );
+        return ResponseEntity.ok(playlistService.getAllPlaylists());
     }
 
     // Get playlist by ID
     @GetMapping("/{id}")
-    public ResponseEntity<PlaylistResponse> getPlaylistById(
+    public ResponseEntity<Playlist> getPlaylistById(
             @PathVariable Long id) {
 
-        return ResponseEntity.ok(
-                playlistService.getPlaylistById(id)
-        );
+        return ResponseEntity.ok(playlistService.getPlaylistById(id));
     }
 
     // Update playlist
     @PutMapping("/{id}")
-    public ResponseEntity<PlaylistResponse> updatePlaylist(
+    public ResponseEntity<Playlist> updatePlaylist(
             @PathVariable Long id,
-            @RequestBody PlaylistRequest request) {
+            @RequestBody Playlist playlist) {
 
         return ResponseEntity.ok(
-                playlistService.updatePlaylist(id, request)
+                playlistService.updatePlaylist(id, playlist)
         );
     }
 
