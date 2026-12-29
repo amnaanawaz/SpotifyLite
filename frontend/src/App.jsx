@@ -10,13 +10,22 @@ import {
 
 import Player from './features/player/Player'
 import Library from './features/playlist/pages/Library'
-import PlaylistDetails from './features/playlist/pages/PlayListDetails'
+import PlaylistDetails from './features/playlist/pages/PlaylistDetails'
 import LikedSongs from './features/playlist/pages/LikedSongs'
 
 import Login from './features/auth/Login'
 import Signup from './features/auth/Signup'
 
+import Home from './features/music/pages/Home'
+import Search from './features/music/pages/Search'
+import AlbumDetails from './features/music/pages/AlbumDetails'
+import ArtistDetails from './features/music/pages/ArtistDetails'
+import Icon from './features/music/components/Icon'
+import { getSongs } from './features/music/musicApi'
+import { songs as playerSongs } from './features/player/dummySongs'
+
 import './features/playlist/styles/playlist.css'
+import './features/music/music.css'
 
 const initialSongs = [
   { id: 1, title: 'Blinding Lights', artist: 'The Weeknd', duration: '3:20' },
@@ -77,7 +86,23 @@ function AppLayout({ user, onLogout }) {
     ]),
   )
 
-  const [allSongs] = useState(initialSongs)
+  const [allSongs, setAllSongs] = useState(initialSongs)
+  const [songsReady, setSongsReady] = useState(false)
+  const [showQueue, setShowQueue] = useState(false)
+
+  // Backend ke songs library aur player dono ko dete hain.
+  // Player abhi dummySongs list use karta hai, is liye usi list ko bharte hain
+  // (Member 4 baad mein Player ko direct API se jor sakti hai).
+  useEffect(() => {
+    getSongs()
+      .then((data) => {
+        if (data.length === 0) return
+        setAllSongs(data)
+        playerSongs.splice(0, playerSongs.length, ...data)
+      })
+      .catch(() => {})
+      .finally(() => setSongsReady(true))
+  }, [])
   const [health, setHealth] = useState(null)
   const [error, setError] = useState(null)
 
@@ -112,21 +137,25 @@ function AppLayout({ user, onLogout }) {
   }
 
   return (
-    <div className="spotify-app">
+    <div className={showQueue ? 'spotify-app show-queue' : 'spotify-app'}>
       <aside className="sidebar">
         <h1 className="logo">SpotifyLite</h1>
 
         <nav className="main-nav">
-          <NavLink to="/library" className="nav-link">
-            Home
+          <NavLink to="/" end className="nav-link">
+            <Icon name="home" /> Home
+          </NavLink>
+
+          <NavLink to="/search" className="nav-link">
+            <Icon name="search" /> Search
           </NavLink>
 
           <NavLink to="/library" className="nav-link">
-            Your Library
+            <Icon name="library" /> Your Library
           </NavLink>
 
           <NavLink to="/liked" className="nav-link">
-            Liked Songs
+            <Icon name="heart" /> Liked Songs
           </NavLink>
         </nav>
 
@@ -135,7 +164,7 @@ function AppLayout({ user, onLogout }) {
         <p className="sidebar-heading">YOUR COLLECTION</p>
 
         <NavLink to="/library" className="nav-link">
-          + Create Playlist
+          <Icon name="plus" /> Create Playlist
         </NavLink>
 
         <div className="sidebar-playlists">
@@ -166,14 +195,35 @@ function AppLayout({ user, onLogout }) {
 
           <div className="profile-area">
             <span>Welcome {user?.name || user?.username || ''}</span>
-            <div className="profile-avatar">U</div>
-            <button onClick={onLogout}>Logout</button>
+            <button
+              className="pill-button"
+              onClick={() => setShowQueue((open) => !open)}
+              aria-pressed={showQueue}
+            >
+              Queue
+            </button>
+            <div className="profile-avatar">
+              {(user?.name || 'U').charAt(0).toUpperCase()}
+            </div>
+            <button className="pill-button" onClick={onLogout}>Logout</button>
           </div>
         </header>
 
         <div className="page-content">
           <Routes>
-            <Route path="/" element={<Navigate to="/library" replace />} />
+            <Route path="/" element={<Home />} />
+            <Route
+              path="/search"
+              element={<Search likedSongs={likedSongs} toggleLike={toggleLike} />}
+            />
+            <Route
+              path="/album/:id"
+              element={<AlbumDetails likedSongs={likedSongs} toggleLike={toggleLike} />}
+            />
+            <Route
+              path="/artist/:id"
+              element={<ArtistDetails likedSongs={likedSongs} toggleLike={toggleLike} />}
+            />
 
             <Route
               path="/library"
@@ -213,26 +263,29 @@ function AppLayout({ user, onLogout }) {
 
             <Route
               path="*"
-              element={<Navigate to="/library" replace />}
+              element={<Navigate to="/" replace />}
             />
           </Routes>
         </div>
       </main>
 
-      <Player />
+      {songsReady && <Player />}
     </div>
   )
 }
 
 export default function App() {
   const [authPage, setAuthPage] = useState('login')
-  const [user, setUser] = useState(null)
+  // Refresh par login barqarar rahe (JWT aane tak)
+  const [user, setUser] = useState(() => readStorage('spotifyLiteUser', null))
 
   function handleLoginSuccess(data) {
+    localStorage.setItem('spotifyLiteUser', JSON.stringify(data))
     setUser(data)
   }
 
   function handleLogout() {
+    localStorage.removeItem('spotifyLiteUser')
     setUser(null)
     setAuthPage('login')
   }

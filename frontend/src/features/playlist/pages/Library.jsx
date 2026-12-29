@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import PlaylistCard from '../components/PlayListCard'
+import PlaylistCard from '../components/PlaylistCard'
 import CreatePlaylistModal from '../components/CreatePlaylistModal'
 import SongList from '../components/SongList'
 
