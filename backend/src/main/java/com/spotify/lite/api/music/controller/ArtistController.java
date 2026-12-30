@@ -15,6 +15,9 @@ public class ArtistController {
     @GetMapping
     public List<ArtistResponse> all() { return service.getAll(); }
 
+    @GetMapping("/search")
+    public List<ArtistResponse> search(@RequestParam("q") String q) { return service.search(q); }
+
     @GetMapping("/{id}")
     public ArtistDetails one(@PathVariable("id") Long id) { return service.getById(id); }
 }

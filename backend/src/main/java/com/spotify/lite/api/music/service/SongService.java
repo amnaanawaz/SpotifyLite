@@ -39,9 +39,10 @@ public class SongService {
     @Transactional
     public SongResponse create(SongRequest r) {
         if (r.title() == null || r.title().isBlank() || r.artistId() == null
+                || r.audioUrl() == null || r.audioUrl().isBlank()
                 || r.durationSeconds() == null || r.durationSeconds() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "title, artistId and positive durationSeconds are required");
+                    "title, audioUrl, artistId and positive durationSeconds are required");
         }
         Artist artist = artists.findById(r.artistId()).orElseThrow(() -> notFound("Artist"));
         Album album = r.albumId() == null ? null

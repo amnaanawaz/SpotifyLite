@@ -25,6 +25,12 @@ public class AlbumService {
         return albums.findAll(Sort.by("id")).stream().map(AlbumResponse::from).toList();
     }
 
+    public List<AlbumResponse> search(String q) {
+        if (q == null || q.isBlank()) return List.of();
+        return albums.findByTitleContainingIgnoreCaseOrderByIdAsc(q.trim()).stream()
+                .map(AlbumResponse::from).toList();
+    }
+
     public AlbumDetails getById(Long id) {
         Album a = albums.findById(id).orElseThrow(() -> notFound("Album"));
         return new AlbumDetails(a.getId(), a.getTitle(), a.getArtist().getId(), a.getArtist().getName(),

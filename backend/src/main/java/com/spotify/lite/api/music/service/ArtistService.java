@@ -28,6 +28,12 @@ public class ArtistService {
                 .map(a -> new ArtistResponse(a.getId(), a.getName())).toList();
     }
 
+    public List<ArtistResponse> search(String q) {
+        if (q == null || q.isBlank()) return List.of();
+        return artists.findByNameContainingIgnoreCaseOrderByIdAsc(q.trim()).stream()
+                .map(a -> new ArtistResponse(a.getId(), a.getName())).toList();
+    }
+
     public ArtistDetails getById(Long id) {
         Artist a = artists.findById(id).orElseThrow(() -> notFound("Artist"));
         return new ArtistDetails(a.getId(), a.getName(),

@@ -1,6 +1,5 @@
 
 import { useEffect, useRef, useState } from 'react'
-import { songs } from './dummySongs'
 import './Player.css'
 
 const API = '/api/player'
@@ -23,7 +22,8 @@ const format = (seconds) => {
   ).padStart(2, '0')}`
 }
 
-export default function Player() {
+export default function Player({ songs }) {
+  const [showQueue, setShowQueue] = useState(false)
   const audioRef = useRef(null)
   const pendingPositionRef = useRef(0)
 
@@ -231,7 +231,9 @@ export default function Player() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          ...track,
+          id: track.id,
+          title: track.title,
+          artist: track.artist,
           audioUrl: getAudioUrl(track),
         }),
       })
@@ -324,7 +326,9 @@ export default function Player() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          ...song,
+          id: song.id,
+          title: song.title,
+          artist: song.artist,
           audioUrl: getAudioUrl(song),
         }),
       })
@@ -369,40 +373,29 @@ export default function Player() {
 
   return (
     <>
-      <section style={{ paddingBottom: 120 }}>
-        <h3>Songs</h3>
+      {showQueue && (
+        <section className="queue-panel">
+          <h3>Queue</h3>
+          {queue.length === 0 && <p>Queue khali hai</p>}
+          {queue.map((t, i) => (
+            <p key={t.id ?? i}>{i + 1}. {t.title}</p>
+          ))}
+          <button onClick={clearQueue}>Clear Queue</button>
 
-        {songs.map((s) => (
-          <p key={s.id}>
-            {s.title}{' '}
-            <button onClick={() => addToQueue(s)}>
-              + Queue
-            </button>
-          </p>
-        ))}
+          <h3>Add to queue</h3>
+          {songs.map((s) => (
+            <div className="queue-row" key={s.id}>
+              <span>{s.title}</span>
+              <button onClick={() => addToQueue(s)}>+ Queue</button>
+            </div>
+          ))}
 
-        <h3>Queue</h3>
-
-        {queue.length === 0 && <p>Queue khali hai</p>}
-
-        {queue.map((t, i) => (
-          <p key={t.id ?? i}>
-            {i + 1}. {t.title}
-          </p>
-        ))}
-
-        <button onClick={clearQueue}>
-          Clear Queue
-        </button>
-
-        <h3>Recently Played</h3>
-
-        {recent.map((t, i) => (
-          <p key={t.id ?? i}>
-            {t.title} - {t.artist}
-          </p>
-        ))}
-      </section>
+          <h3>Recently Played</h3>
+          {recent.map((t, i) => (
+            <p key={t.id ?? i}>{t.title} - {t.artist}</p>
+          ))}
+        </section>
+      )}
 
       {song && (
         <div className="player">
@@ -429,7 +422,7 @@ export default function Player() {
                 ⏮
               </button>
 
-              <button onClick={() => setIsPlaying((previous) => !previous)}>
+              <button className="play-main" onClick={() => setIsPlaying((previous) => !previous)}>
                 {isPlaying ? '⏸' : '▶'}
               </button>
 
@@ -453,6 +446,8 @@ export default function Player() {
             </div>
           </div>
 
+          <div className="player-extra">
+          <button onClick={() => setShowQueue((v) => !v)} title="Queue">☰</button>
           <label>
             🔊
 
@@ -467,6 +462,7 @@ export default function Player() {
               }}
             />
           </label>
+          </div>
         </div>
       )}
     </>

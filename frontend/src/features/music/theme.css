@@ -1,0 +1,31 @@
+.spotify-app { display: grid; grid-template-columns: 250px 1fr; gap: 8px; padding: 8px 8px 0; height: 100vh; min-height: 0; background: #000; }
+.sidebar { width: auto; min-width: 0; min-height: 0; overflow-y: auto; background: #121212; border-radius: 8px; padding-bottom: 130px; }
+.backend-status { position: static; margin-top: 24px; }
+.main-content { min-width: 0; min-height: 0; overflow-y: auto; border-radius: 8px; background: linear-gradient(#1f2a24, #121212 320px); padding-bottom: 130px; }
+.page-content h2 { margin: 28px 0 12px; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+.music-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 0; border-radius: 8px; background: #181818; color: #fff; text-align: left; text-decoration: none; }
+.music-card:hover { background: #282828; }
+.music-card span { color: #b3b3b3; font-size: 14px; }
+.cover { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 6px; font-size: 48px; font-weight: 800; }
+.cover.round { border-radius: 50%; }
+.cover i { position: absolute; right: 8px; bottom: 8px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #1ed760; color: #000; font-size: 18px; font-style: normal; opacity: 0; transition: .2s; }
+.music-card:hover .cover i, .music-card:focus-visible .cover i { opacity: 1; }
+.search-input { width: min(420px, 100%); padding: 13px 20px; margin-bottom: 20px; border: 0; border-radius: 30px; background: #242424; color: #fff; }
+.detail-hero { display: flex; align-items: flex-end; gap: 24px; margin-bottom: 24px; }
+.detail-hero .cover { width: 180px; }
+.detail-hero h1 { font-size: 42px; margin: 8px 0; }
+.player { display: grid; grid-template-columns: 1fr minmax(220px, 2fr) 1fr; background: #000; z-index: 20; }
+.player-center { max-width: 600px; width: 100%; justify-self: center; }
+.player button { border: 0; background: none; color: #fff; }
+.player .play-main { width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #000; }
+.player input[type=range] { accent-color: #1ed760; max-width: 100%; }
+.player-extra { justify-self: end; display: flex; align-items: center; gap: 8px; }
+.queue-panel { position: fixed; right: 8px; bottom: 100px; width: 320px; max-height: 60vh; overflow-y: auto; padding: 16px; border-radius: 8px; background: #181818; z-index: 20; }
+.queue-row { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; }
+@media (max-width: 650px) {
+  .spotify-app { grid-template-columns: 90px 1fr; }
+  .player { grid-template-columns: 1fr; gap: 6px; }
+  .player-extra { justify-self: center; }
+  .main-content, .sidebar { padding-bottom: 220px; }
+}

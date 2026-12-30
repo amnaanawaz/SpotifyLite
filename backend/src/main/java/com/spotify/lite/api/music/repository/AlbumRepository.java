@@ -6,4 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AlbumRepository extends JpaRepository<Album, Long> {
     List<Album> findByArtistIdOrderByIdAsc(Long artistId);
+
+    List<Album> findByTitleContainingIgnoreCaseOrderByIdAsc(String q);
 }
