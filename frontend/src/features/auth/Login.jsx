@@ -1,7 +1,7 @@
 
 import { useState } from "react";
+import { login } from "./AuthService";
 import "./Auth.css";
-
 
 function Login({ onSwitch, onLoginSuccess }) {
   const [email, setEmail] = useState(
@@ -31,7 +31,7 @@ function Login({ onSwitch, onLoginSuccess }) {
     if (!email.trim()) {
       setEmailError("Email is required");
       valid = false;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setEmailError("Enter a valid email");
       valid = false;
     }
@@ -44,7 +44,7 @@ function Login({ onSwitch, onLoginSuccess }) {
     if (!valid) return;
 
     if (rememberEmail) {
-      localStorage.setItem("savedEmail", email);
+      localStorage.setItem("savedEmail", email.trim());
     } else {
       localStorage.removeItem("savedEmail");
     }
@@ -52,30 +52,18 @@ function Login({ onSwitch, onLoginSuccess }) {
     try {
       setLoading(true);
 
-      const response = await fetch(
-        "http://localhost:8081/api/auth/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: email.trim(),
-            password: password,
-          }),
-        }
-      );
+      const data = await login({
+        email: email.trim(),
+        password,
+      });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Invalid email or password"
-        );
+      if (!data.token) {
+        throw new Error("Authentication token missing from server");
       }
 
-      onLoginSuccess(data);
+      localStorage.setItem("authToken", data.token);
 
+      onLoginSuccess(data);
     } catch (error) {
       setServerError(
         error.message === "Failed to fetch"
@@ -90,15 +78,14 @@ function Login({ onSwitch, onLoginSuccess }) {
   return (
     <div className="auth-page">
       <div className="auth-card">
-
         <h1 className="brand">Spotify Lite 🎵</h1>
         <h2>Log in</h2>
+
         <p className="auth-subtitle">
           Welcome back! Log in to continue.
         </p>
 
         <form onSubmit={handleLogin}>
-
           <div className="form-group">
             <label>Email</label>
 
@@ -159,7 +146,6 @@ function Login({ onSwitch, onLoginSuccess }) {
           >
             {loading ? "Logging in..." : "Log in"}
           </button>
-
         </form>
 
         <p className="auth-footer">
@@ -168,7 +154,6 @@ function Login({ onSwitch, onLoginSuccess }) {
             Sign up
           </button>
         </p>
-
       </div>
     </div>
   );

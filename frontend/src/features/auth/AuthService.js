@@ -1,37 +1,46 @@
+
 const API_URL = import.meta.env.VITE_API_BASE_URL;
 
-export async function signup(userData) {
-  const response = await fetch(`${API_URL}/api/auth/signup`, {
-    method: "POST",
+async function request(endpoint, options = {}) {
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    ...options,
     headers: {
       "Content-Type": "application/json",
+      ...options.headers,
     },
-    body: JSON.stringify(userData),
   });
 
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.message || "Signup failed");
+    throw new Error(data.message || `Request failed (${response.status})`);
   }
 
   return data;
 }
 
-export async function login(credentials) {
-  const response = await fetch(`${API_URL}/api/auth/login`, {
+export function signup(userData) {
+  return request("/api/auth/signup", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    body: JSON.stringify(userData),
+  });
+}
+
+export function login(credentials) {
+  return request("/api/auth/login", {
+    method: "POST",
     body: JSON.stringify(credentials),
   });
+}
 
-  const data = await response.json();
+export function getCurrentUser(token) {
+  return request("/api/auth/me", {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
 
-  if (!response.ok) {
-    throw new Error(data.message || "Login failed");
-  }
-
-  return data;
+export function logout() {
+  localStorage.removeItem("authToken");
 }

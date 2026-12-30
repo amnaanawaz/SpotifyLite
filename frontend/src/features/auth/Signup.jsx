@@ -1,6 +1,8 @@
 
 import { useState } from "react";
+import { signup } from "./AuthService";
 import "./Auth.css";
+
 function Signup({ onSwitch }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -28,7 +30,7 @@ function Signup({ onSwitch }) {
 
     if (!email.trim()) {
       newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       newErrors.email = "Enter a valid email";
     }
 
@@ -52,31 +54,16 @@ function Signup({ onSwitch }) {
     try {
       setLoading(true);
 
-      const response = await fetch(
-        "http://localhost:8081/api/auth/signup",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            name: name.trim(),
-            email: email.trim(),
-            password: password,
-            confirmPassword: confirmPassword,
-          }),
-        }
+      await signup({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        confirmPassword,
+      });
+
+      setSuccessMessage(
+        "Account created successfully! Please log in."
       );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Signup failed"
-        );
-      }
-
-      setSuccessMessage("Account created successfully! Please log in.");
 
       setName("");
       setEmail("");
@@ -101,7 +88,6 @@ function Signup({ onSwitch }) {
   return (
     <div className="auth-page">
       <div className="auth-card">
-
         <h1 className="brand">Spotify Lite 🎵</h1>
         <h2>Create account</h2>
 
@@ -110,7 +96,6 @@ function Signup({ onSwitch }) {
         </p>
 
         <form onSubmit={handleSignup}>
-
           <div className="form-group">
             <label>Full Name</label>
 
@@ -198,7 +183,6 @@ function Signup({ onSwitch }) {
           >
             {loading ? "Creating account..." : "Sign up"}
           </button>
-
         </form>
 
         <p className="auth-footer">
@@ -207,7 +191,6 @@ function Signup({ onSwitch }) {
             Log in
           </button>
         </p>
-
       </div>
     </div>
   );

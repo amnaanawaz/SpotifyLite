@@ -1,39 +1,38 @@
 
 package com.spotify.lite.api.auth.service;
 
-import com.spotify.lite.api.auth.dto.UserRequest;
 import com.spotify.lite.api.auth.dto.LoginRequest;
+import com.spotify.lite.api.auth.dto.LoginResponse;
+import com.spotify.lite.api.auth.dto.UserRequest;
 import com.spotify.lite.api.auth.dto.UserResponse;
-
 import com.spotify.lite.api.auth.entity.User;
 import com.spotify.lite.api.auth.repository.UserRepository;
 
-import org.springframework.stereotype.Service;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public UserService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     // SIGNUP
-
-    @Transactional
     public UserResponse signup(UserRequest request) {
 
-        // Check confirm password
         if (!request.getPassword().equals(request.getConfirmPassword())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -41,7 +40,6 @@ public class UserService {
             );
         }
 
-        // Check duplicate email
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -49,18 +47,12 @@ public class UserService {
             );
         }
 
-        // Create new user
         User user = new User();
 
         user.setName(request.getName());
         user.setEmail(request.getEmail());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
 
-        // Hash password
-        user.setPassword(
-                passwordEncoder.encode(request.getPassword())
-        );
-
-        // Save user in database
         User savedUser = userRepository.save(user);
 
         return new UserResponse(
@@ -71,20 +63,15 @@ public class UserService {
         );
     }
 
-
     // LOGIN
+    public LoginResponse login(LoginRequest request) {
 
-    @Transactional(readOnly = true)
-    public UserResponse login(LoginRequest request) {
-
-        // Find user by email
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
                         "Invalid email or password"
                 ));
 
-        // Verify password
         if (!passwordEncoder.matches(
                 request.getPassword(),
                 user.getPassword())) {
@@ -95,8 +82,28 @@ public class UserService {
             );
         }
 
-        return new UserResponse(
+        String token = jwtService.generateToken(user);
+
+        return new LoginResponse(
                 "Login successful",
+                user.getId(),
+                user.getName(),
+                user.getEmail(),
+                token
+        );
+    }
+
+    // GET LOGGED-IN USER
+    public UserResponse getCurrentUser(String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found"
+                ));
+
+        return new UserResponse(
+                "User fetched successfully",
                 user.getId(),
                 user.getName(),
                 user.getEmail()
