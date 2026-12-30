@@ -15,6 +15,7 @@ import LikedSongs from './features/playlist/pages/LikedSongs'
 
 import Login from './features/auth/Login'
 import Signup from './features/auth/Signup'
+import { getCurrentUser, logout } from './features/auth/AuthService'
 
 import { Home, Search, Detail } from './features/music/MusicPages'
 import './features/playlist/styles/playlist.css'
@@ -31,31 +32,31 @@ function readStorage(key, fallback) {
 
 const defaultPlaylists = (initialSongs) =>
   [
-  {
-    id: 1,
-    name: 'My Favorites',
-    description: 'Songs I love listening to',
-    songs: [initialSongs[0], initialSongs[1]],
-  },
-  {
-    id: 2,
-    name: 'Chill Vibes',
-    description: 'Relax and enjoy your music',
-    songs: [initialSongs[2], initialSongs[7]],
-  },
-  {
-    id: 3,
-    name: 'Workout Mix',
-    description: 'Music to keep me motivated',
-    songs: [initialSongs[4], initialSongs[5]],
-  },
-  {
-    id: 4,
-    name: 'Study Playlist',
-    description: 'Focus and concentration',
-    songs: [initialSongs[6], initialSongs[1]],
-  },
-].map((p) => ({ ...p, songs: p.songs.filter(Boolean) }))
+    {
+      id: 1,
+      name: 'My Favorites',
+      description: 'Songs I love listening to',
+      songs: [initialSongs[0], initialSongs[1]],
+    },
+    {
+      id: 2,
+      name: 'Chill Vibes',
+      description: 'Relax and enjoy your music',
+      songs: [initialSongs[2], initialSongs[7]],
+    },
+    {
+      id: 3,
+      name: 'Workout Mix',
+      description: 'Music to keep me motivated',
+      songs: [initialSongs[4], initialSongs[5]],
+    },
+    {
+      id: 4,
+      name: 'Study Playlist',
+      description: 'Focus and concentration',
+      songs: [initialSongs[6], initialSongs[1]],
+    },
+  ].map((p) => ({ ...p, songs: p.songs.filter(Boolean) }))
 
 function AppLayout({ user, onLogout, songs }) {
   const [playlists, setPlaylists] = useState(() =>
@@ -106,21 +107,10 @@ function AppLayout({ user, onLogout, songs }) {
         <h1 className="logo">SpotifyLite</h1>
 
         <nav className="main-nav">
-          <NavLink to="/" end className="nav-link">
-            Home
-          </NavLink>
-
-          <NavLink to="/search" className="nav-link">
-            Search
-          </NavLink>
-
-          <NavLink to="/library" className="nav-link">
-            Your Library
-          </NavLink>
-
-          <NavLink to="/liked" className="nav-link">
-            Liked Songs
-          </NavLink>
+          <NavLink to="/" end className="nav-link">Home</NavLink>
+          <NavLink to="/search" className="nav-link">Search</NavLink>
+          <NavLink to="/library" className="nav-link">Your Library</NavLink>
+          <NavLink to="/liked" className="nav-link">Liked Songs</NavLink>
         </nav>
 
         <div className="sidebar-divider" />
@@ -167,10 +157,18 @@ function AppLayout({ user, onLogout, songs }) {
         <div className="page-content">
           <Routes>
             <Route path="/" element={<Home songs={songs} />} />
-            <Route path="/search" element={<Search songs={songs} likedSongs={likedSongs} toggleLike={toggleLike} />} />
-            <Route path="/album/:id" element={<Detail type="album" likedSongs={likedSongs} toggleLike={toggleLike} />} />
-            <Route path="/artist/:id" element={<Detail type="artist" likedSongs={likedSongs} toggleLike={toggleLike} />} />
-
+            <Route
+              path="/search"
+              element={<Search songs={songs} likedSongs={likedSongs} toggleLike={toggleLike} />}
+            />
+            <Route
+              path="/album/:id"
+              element={<Detail type="album" likedSongs={likedSongs} toggleLike={toggleLike} />}
+            />
+            <Route
+              path="/artist/:id"
+              element={<Detail type="artist" likedSongs={likedSongs} toggleLike={toggleLike} />}
+            />
             <Route
               path="/library"
               element={
@@ -183,7 +181,6 @@ function AppLayout({ user, onLogout, songs }) {
                 />
               }
             />
-
             <Route
               path="/playlist/:id"
               element={
@@ -196,7 +193,6 @@ function AppLayout({ user, onLogout, songs }) {
                 />
               }
             />
-
             <Route
               path="/liked"
               element={
@@ -206,11 +202,7 @@ function AppLayout({ user, onLogout, songs }) {
                 />
               }
             />
-
-            <Route
-              path="*"
-              element={<Navigate to="/" replace />}
-            />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
       </main>
@@ -234,22 +226,55 @@ function MusicApp(props) {
       .catch(() => setFailed(true))
   }, [])
 
-  if (failed) return <p>Songs load nahi huay. Backend chalayein aur page refresh karein.</p>
+  if (failed) {
+    return <p>Songs load nahi huay. Backend chalayein aur page refresh karein.</p>
+  }
+
   if (!songs) return <p>Loading...</p>
+
   return <AppLayout {...props} songs={songs} />
 }
 
 export default function App() {
   const [authPage, setAuthPage] = useState('login')
   const [user, setUser] = useState(null)
+  const [checkingAuth, setCheckingAuth] = useState(true)
+
+  useEffect(() => {
+    async function restoreSession() {
+      const token = localStorage.getItem('authToken')
+
+      if (!token) {
+        setCheckingAuth(false)
+        return
+      }
+
+      try {
+        const currentUser = await getCurrentUser(token)
+        setUser(currentUser)
+      } catch {
+        logout()
+        setUser(null)
+      } finally {
+        setCheckingAuth(false)
+      }
+    }
+
+    restoreSession()
+  }, [])
 
   function handleLoginSuccess(data) {
     setUser(data)
   }
 
   function handleLogout() {
+    logout()
     setUser(null)
     setAuthPage('login')
+  }
+
+  if (checkingAuth) {
+    return <p>Checking your session...</p>
   }
 
   if (!user) {
@@ -261,9 +286,7 @@ export default function App() {
             onLoginSuccess={handleLoginSuccess}
           />
         ) : (
-          <Signup
-            onSwitch={() => setAuthPage('login')}
-          />
+          <Signup onSwitch={() => setAuthPage('login')} />
         )}
       </main>
     )

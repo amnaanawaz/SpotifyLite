@@ -1,14 +1,15 @@
 
 package com.spotify.lite.api.auth.controller;
 
-import com.spotify.lite.api.auth.dto.UserRequest;
 import com.spotify.lite.api.auth.dto.LoginRequest;
+import com.spotify.lite.api.auth.dto.LoginResponse;
+import com.spotify.lite.api.auth.dto.UserRequest;
 import com.spotify.lite.api.auth.dto.UserResponse;
-
 import com.spotify.lite.api.auth.service.UserService;
 
 import jakarta.validation.Valid;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -21,8 +22,7 @@ public class UserController {
         this.userService = userService;
     }
 
-    // SIGNUP API
-
+    // SIGNUP
     @PostMapping("/signup")
     public UserResponse signup(
             @Valid @RequestBody UserRequest request) {
@@ -30,12 +30,19 @@ public class UserController {
         return userService.signup(request);
     }
 
-    // LOGIN API
-
+    // LOGIN
     @PostMapping("/login")
-    public UserResponse login(
+    public LoginResponse login(
             @Valid @RequestBody LoginRequest request) {
 
         return userService.login(request);
+    }
+
+    // GET LOGGED-IN USER
+    @GetMapping("/me")
+    public UserResponse getCurrentUser(
+            @AuthenticationPrincipal String email) {
+
+        return userService.getCurrentUser(email);
     }
 }
