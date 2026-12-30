@@ -10,26 +10,27 @@ import {
 
 import Player from './features/player/Player'
 import Library from './features/playlist/pages/Library'
-import PlaylistDetails from './features/playlist/pages/PlayListDetails'
+import PlaylistDetails from './features/playlist/pages/PlaylistDetails'
 import LikedSongs from './features/playlist/pages/LikedSongs'
 
 import Login from './features/auth/Login'
 import Signup from './features/auth/Signup'
 
+import { Home, Search, Detail } from './features/music/MusicPages'
 import './features/playlist/styles/playlist.css'
+import './features/music/theme.css'
 
-const initialSongs = [
-  { id: 1, title: 'Blinding Lights', artist: 'The Weeknd', duration: '3:20' },
-  { id: 2, title: 'Perfect', artist: 'Ed Sheeran', duration: '4:23' },
-  { id: 3, title: 'Until I Found You', artist: 'Stephen Sanchez', duration: '2:57' },
-  { id: 4, title: 'Die With A Smile', artist: 'Lady Gaga, Bruno Mars', duration: '4:11' },
-  { id: 5, title: 'Shape of You', artist: 'Ed Sheeran', duration: '3:53' },
-  { id: 6, title: 'Starboy', artist: 'The Weeknd', duration: '3:50' },
-  { id: 7, title: 'Night Changes', artist: 'One Direction', duration: '4:00' },
-  { id: 8, title: 'Lovely', artist: 'Billie Eilish, Khalid', duration: '3:20' },
-]
+function readStorage(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key)
+    return saved ? JSON.parse(saved) : fallback
+  } catch {
+    return fallback
+  }
+}
 
-const initialPlaylists = [
+const defaultPlaylists = (initialSongs) =>
+  [
   {
     id: 1,
     name: 'My Favorites',
@@ -54,30 +55,18 @@ const initialPlaylists = [
     description: 'Focus and concentration',
     songs: [initialSongs[6], initialSongs[1]],
   },
-]
+].map((p) => ({ ...p, songs: p.songs.filter(Boolean) }))
 
-function readStorage(key, fallback) {
-  try {
-    const saved = localStorage.getItem(key)
-    return saved ? JSON.parse(saved) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function AppLayout({ user, onLogout }) {
+function AppLayout({ user, onLogout, songs }) {
   const [playlists, setPlaylists] = useState(() =>
-    readStorage('spotifyLitePlaylists', initialPlaylists),
+    readStorage('spotifyLitePlaylists', defaultPlaylists(songs)),
   )
 
   const [likedSongs, setLikedSongs] = useState(() =>
-    readStorage('spotifyLiteLikedSongs', [
-      initialSongs[0],
-      initialSongs[2],
-    ]),
+    readStorage('spotifyLiteLikedSongs', [songs[0], songs[2]].filter(Boolean)),
   )
 
-  const [allSongs] = useState(initialSongs)
+  const allSongs = songs
   const [health, setHealth] = useState(null)
   const [error, setError] = useState(null)
 
@@ -117,8 +106,12 @@ function AppLayout({ user, onLogout }) {
         <h1 className="logo">SpotifyLite</h1>
 
         <nav className="main-nav">
-          <NavLink to="/library" className="nav-link">
+          <NavLink to="/" end className="nav-link">
             Home
+          </NavLink>
+
+          <NavLink to="/search" className="nav-link">
+            Search
           </NavLink>
 
           <NavLink to="/library" className="nav-link">
@@ -173,7 +166,10 @@ function AppLayout({ user, onLogout }) {
 
         <div className="page-content">
           <Routes>
-            <Route path="/" element={<Navigate to="/library" replace />} />
+            <Route path="/" element={<Home songs={songs} />} />
+            <Route path="/search" element={<Search songs={songs} likedSongs={likedSongs} toggleLike={toggleLike} />} />
+            <Route path="/album/:id" element={<Detail type="album" likedSongs={likedSongs} toggleLike={toggleLike} />} />
+            <Route path="/artist/:id" element={<Detail type="artist" likedSongs={likedSongs} toggleLike={toggleLike} />} />
 
             <Route
               path="/library"
@@ -213,15 +209,34 @@ function AppLayout({ user, onLogout }) {
 
             <Route
               path="*"
-              element={<Navigate to="/library" replace />}
+              element={<Navigate to="/" replace />}
             />
           </Routes>
         </div>
       </main>
 
-      <Player />
+      <Player songs={songs} />
     </div>
   )
+}
+
+function MusicApp(props) {
+  const [songs, setSongs] = useState(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    fetch('/api/songs')
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`)
+        return r.json()
+      })
+      .then(setSongs)
+      .catch(() => setFailed(true))
+  }, [])
+
+  if (failed) return <p>Songs load nahi huay. Backend chalayein aur page refresh karein.</p>
+  if (!songs) return <p>Loading...</p>
+  return <AppLayout {...props} songs={songs} />
 }
 
 export default function App() {
@@ -256,7 +271,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <AppLayout user={user} onLogout={handleLogout} />
+      <MusicApp user={user} onLogout={handleLogout} />
     </BrowserRouter>
   )
 }
